@@ -13,6 +13,7 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { simulatedValue } from '../lib/game/simulator'
 import { findChrome } from './chrome'
 
 const repo = join(import.meta.dir, '..')
@@ -227,6 +228,24 @@ try {
   check('Tick alarm registered', tickAlarm?.period === 0.5, `period ${tickAlarm?.period} min`)
 
   // 2. With no panel, a firing alarm moves the game forward.
+  // The demo curve is a pure function of the wall clock, so the epoch decides
+  // whether the sample sits inside the target band and in-range credit accrues.
+  // Pick a seed whose curve is in band right now: the check is about the worker
+  // crediting a tick, not about where the simulated day happens to be.
+  const inBandSeed = (at: number): number => {
+    for (let seed = 1; seed < 4096; seed++) {
+      const value = simulatedValue(seed, at)
+      const later = simulatedValue(seed, at + 20_000)
+      if (value > 95 && value < 150 && later > 90 && later < 160) return seed
+    }
+    throw new Error('no demo seed puts the sample inside the target band')
+  }
+  const seed = inBandSeed(Date.now())
+  await page.eval(
+    `(async () => { const key = "sokeri.settings"; const current = (await chrome.storage.local.get(key))[key]; await chrome.storage.local.set({ [key]: { ...current, demoSeed: ${seed} } }) })()`,
+  )
+  findings.inBandSeed = seed
+  await sleep(1_500)
   await page.eval('(async () => chrome.storage.local.set({ "sokeri.panel": { at: 0 } }))()')
   const before = await storage('sokeri.game')
   await alarmTick()
