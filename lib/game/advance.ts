@@ -12,6 +12,8 @@ export const RESUME_CAP_MS = 24 * 60 * MINUTE_MS
 export type AdvanceInput = {
   /** Current game clock in milliseconds. */
   now: number
+  /** Real wall clock in milliseconds, used for the daily goal's real day. */
+  wallNow?: number
   settings: Settings
   /** Glucose reading for a given instant of the game clock. */
   sampleAt: (at: number) => GlucoseSample | null
@@ -63,6 +65,7 @@ export function advance(state: GameState, input: AdvanceInput): StepResult {
     const sliceEnd = Math.min(now, cursor + SLICE_MS)
     const result = step(current, {
       now: sliceEnd,
+      wallNow: input.wallNow,
       sample: sampleAt(sliceEnd),
       settings,
       random: input.random,

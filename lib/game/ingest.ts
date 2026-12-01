@@ -47,6 +47,7 @@ export function ingestReading(options: IngestOptions): IngestResult | null {
 
   const { state } = advance(options.state, {
     now: sample.at,
+    wallNow: options.now,
     settings: options.settings,
     sampleAt: () => options.previous,
   })

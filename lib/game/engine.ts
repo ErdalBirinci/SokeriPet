@@ -129,6 +129,12 @@ export function createInitialState(now = 0): GameState {
 export type StepInput = {
   /** Current game clock in milliseconds. */
   now: number
+  /**
+   * Real wall clock in milliseconds. The daily goal is a real-day promise, so
+   * the demo clock racing through game days must not roll it over. Falls back
+   * to `now` when no real clock is supplied (tests, old callers).
+   */
+  wallNow?: number
   sample: GlucoseSample | null
   settings: Settings
   random?: () => number
@@ -185,7 +191,7 @@ export function step(state: GameState, input: StepInput): StepResult {
     }
     next.hour = { bucket, inRangeMs: 0, observedMs: 0 }
   }
-  const day = Math.floor(input.now / DAY_MS)
+  const day = Math.floor((input.wallNow ?? input.now) / DAY_MS)
   if (day !== next.daily.day) {
     next.daily = { day, inRangeMs: 0, rewarded: false }
   }

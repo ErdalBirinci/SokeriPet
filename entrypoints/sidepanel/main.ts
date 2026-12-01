@@ -414,7 +414,12 @@ function tick(ts: number): void {
     settings.source === 'demo' ? clock + dt * settings.demoSpeed : Date.now()
 
   const shieldBefore = game.shield
-  const result = advance(game, { now: clock, settings, sampleAt })
+  const result = advance(game, {
+    now: clock,
+    wallNow: Date.now(),
+    settings,
+    sampleAt,
+  })
   game = result.state
   if (game.shield < shieldBefore) hitAt = ts
 

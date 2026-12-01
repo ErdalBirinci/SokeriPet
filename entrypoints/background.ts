@@ -65,6 +65,7 @@ export default defineBackground(() => {
 
       const { state: next } = advance(state, {
         now,
+        wallNow,
         settings,
         sampleAt:
           settings.source === 'demo'

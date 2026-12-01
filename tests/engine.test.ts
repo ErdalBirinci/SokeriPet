@@ -166,6 +166,39 @@ describe('daily goal and badges', () => {
     expect(result.state.xp).toBeLessThan(DAILY_GOAL_XP)
   })
 
+  test('the sped-up demo clock cannot roll the daily goal over', () => {
+    // Demo runs the game clock far faster than the wall clock. Four game days
+    // pass here while only four real minutes go by, so the goal must keep the
+    // real day and must not pay out again.
+    let state = createInitialState(DAY)
+    let goals = 0
+    for (let i = 1; i <= 4; i += 1) {
+      const at = DAY + i * DAY
+      const result = step(state, {
+        now: at,
+        wallNow: DAY + i * 60_000,
+        sample: reading(110, 0, at),
+        settings,
+        random: () => 0.5,
+      })
+      state = result.state
+      goals += result.events.filter((event) => event.kind === 'goal').length
+    }
+    expect(state.daily.day).toBe(1)
+    expect(goals).toBe(0)
+
+    // A real new day still resets the goal.
+    const tomorrow = step(state, {
+      now: DAY + 4 * DAY,
+      wallNow: 2 * DAY,
+      sample: reading(110, 0, DAY + 4 * DAY),
+      settings,
+      random: () => 0.5,
+    })
+    expect(tomorrow.state.daily.day).toBe(2)
+    expect(tomorrow.state.daily.rewarded).toBe(false)
+  })
+
   test('the hourly history keeps the last 24 hours', () => {
     let state = ready(0)
     for (let hour = 1; hour <= 26; hour++) {

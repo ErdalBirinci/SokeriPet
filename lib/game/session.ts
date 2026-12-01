@@ -36,6 +36,7 @@ export function openSession(input: SessionInput): Session {
   const skippedMs = Math.max(0, clock - stored.updatedAt - RESUME_CAP_MS)
   const state = resume(stored, {
     now: clock,
+    wallNow,
     settings,
     sampleAt: input.sampleAt,
   }).state
