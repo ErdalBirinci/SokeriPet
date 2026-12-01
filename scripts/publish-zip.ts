@@ -1,11 +1,11 @@
 /**
- * Copies the newest store archive from `.output/` to `docs/download/` and writes
- * the release's version and size into the landing page markers, so the download
- * button cannot describe an older build.
+ * Copies the archive this version produces from `.output/` to `docs/download/`
+ * and writes the release's version and size into the landing page markers, so
+ * the download button cannot describe an older build.
  *
  *   bun run release
  */
-import { copyFile, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { applyMeta } from './release-meta'
 
@@ -16,34 +16,27 @@ const pagePath = join(repo, 'docs/index.html')
 
 const { version } = JSON.parse(await readFile(join(repo, 'package.json'), 'utf8'))
 
-const zips = (await readdir(output).catch(() => [] as string[])).filter((file) =>
-  file.endsWith('.zip'),
-)
-if (zips.length === 0) {
-  console.error('No archive in .output. Run `bun run zip` first.')
-  process.exit(1)
-}
+const archive = `browser-extension-${version}-chrome.zip`
+const source = join(output, archive)
 
-let newest = ''
-let newestAt = 0
-for (const file of zips) {
-  const info = await stat(join(output, file))
-  if (info.mtimeMs > newestAt) {
-    newestAt = info.mtimeMs
-    newest = file
-  }
+if (!(await stat(source).catch(() => null))) {
+  console.error(
+    `.output/${archive} is missing. Run \`bun run zip\` for version ${version} first, ` +
+      `or bump "version" in package.json to match the archive you want to publish.`,
+  )
+  process.exit(1)
 }
 
 await mkdir(join(repo, 'docs/download'), { recursive: true })
 const target = join(repo, 'docs/download', name)
-await copyFile(join(output, newest), target)
+await copyFile(source, target)
 const bytes = (await stat(target)).size
 
 const page = await readFile(pagePath, 'utf8')
 const next = applyMeta(page, version, bytes)
 if (next !== page) await writeFile(pagePath, next)
 
-console.log(`published docs/download/${name} from ${newest}`)
+console.log(`published docs/download/${name} from ${archive}`)
 console.log(
   `  v${version}, ${Math.round(bytes / 1024)} KB (${bytes} bytes), landing page meta written`,
 )
