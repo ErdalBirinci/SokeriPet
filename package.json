@@ -1,6 +1,6 @@
 {
   "name": "browser-extension",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -14,7 +14,7 @@
     "og:check": "bun scripts/check-og.ts",
     "e2e": "bun scripts/e2e.ts",
     "store": "bun scripts/store-assets.ts",
-    "release": "bun run build && bun run zip && bun scripts/publish-zip.ts",
+    "release": "bun run build && bun run zip && bun scripts/publish-zip.ts && bun run download:check",
     "download:check": "bun scripts/check-download.ts",
     "postinstall": "wxt prepare"
   },

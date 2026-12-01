@@ -92,8 +92,9 @@ reaches the side panel. It needs a browser that honours `--load-extension`
   `docs/download/SokeriPet-chrome.zip`, which is the file the landing page
   offers for `Load unpacked`, and writes the version and size the page quotes
   between its `release:` markers. Bump the version in `package.json` and rerun it
-  after a change to the extension; `bun run download:check` (also in CI) fails if
-  the served archive is not exactly what the current build produces.
+  after a change to the extension. It finishes with `bun run download:check`
+  (also a CI step), which fails if the served archive is not exactly what the
+  current build produces.
 - Permissions are only `storage`, `sidePanel` and `alarms` — no host
   permissions and no network requests, which is what the store's data-usage
   form should state.
