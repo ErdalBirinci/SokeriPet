@@ -10,6 +10,7 @@
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { findChrome } from './chrome'
 import { hashFile, sha256 } from './og-hash'
 
 const WIDTH = 1200
@@ -187,25 +188,7 @@ const html = `<!doctype html>
 </html>
 `
 
-const candidates = [
-  process.env.CHROME_PATH,
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
-  process.env.LOCALAPPDATA &&
-    `${process.env.LOCALAPPDATA}/Google/Chrome/Application/chrome.exe`,
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  '/usr/bin/google-chrome',
-  '/usr/bin/chromium',
-  '/usr/bin/chromium-browser',
-].filter((path): path is string => Boolean(path))
-
-let chrome = ''
-for (const path of candidates) {
-  if (await Bun.file(path).exists()) {
-    chrome = path
-    break
-  }
-}
+const chrome = await findChrome()
 if (!chrome) {
   console.error('No Chrome found. Set CHROME_PATH to the browser binary.')
   process.exit(1)

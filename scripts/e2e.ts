@@ -13,6 +13,7 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { findChrome } from './chrome'
 
 const repo = join(import.meta.dir, '..')
 const PORT = Number(process.env.E2E_PORT ?? 9334)
@@ -119,29 +120,13 @@ async function waitFor(
   throw new Error(`timed out waiting for ${label}`)
 }
 
-const candidates = [
-  process.env.CHROME_PATH,
-  'C:/Program Files/Google/Chrome for Testing/chrome.exe',
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
-  process.env.LOCALAPPDATA &&
-    `${process.env.LOCALAPPDATA}/Google/Chrome/Application/chrome.exe`,
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  '/usr/bin/google-chrome',
-  '/usr/bin/chromium',
-].filter((path): path is string => Boolean(path))
-
-let chromePath = ''
-for (const candidate of candidates) {
-  if (await Bun.file(candidate).exists()) {
-    chromePath = candidate
-    break
-  }
-}
+const chromePath = await findChrome()
 if (!chromePath) {
   console.error('No Chrome found. Set CHROME_PATH to a Chrome for Testing binary.')
   process.exit(1)
 }
+// CI runs in a container-ish sandbox where the default sandbox is unavailable.
+const sandboxFlags = process.env.CI ? ['--no-sandbox', '--disable-dev-shm-usage'] : []
 
 const extension = process.env.EXTENSION ?? join(repo, '.output/chrome-mv3')
 if (!(await Bun.file(join(extension, 'manifest.json')).exists())) {
@@ -155,6 +140,7 @@ const chrome = Bun.spawn(
     chromePath,
     '--headless=new',
     '--disable-gpu',
+    ...sandboxFlags,
     '--no-first-run',
     '--no-default-browser-check',
     '--disable-background-timer-throttling',
