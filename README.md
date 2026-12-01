@@ -1,5 +1,7 @@
 # SokeriPet
 
+**[Live page →](https://erdalbirinci.github.io/SokeriPet/)**
+
 A pixel-art idle RPG that lives in the browser side panel and is fed by your
 real-time glucose. Every minute you stay inside the target range charges the
 knight's shield and strike power; the knight then auto-battles sugar monsters in
