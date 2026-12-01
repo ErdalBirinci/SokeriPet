@@ -68,6 +68,13 @@ the toolbar icon for the compact readout, then **Open SokeriPet** to open the
 side panel (Chrome 116+ supports the side panel API; without it the panel opens
 in a tab).
 
+`bun run e2e` drives the built extension in Chrome for Testing over CDP: it
+loads the unpacked build, fires the tick alarm, checks that the worker owns the
+loop while no panel is open, that a fresh panel lease holds it back, that the
+worker takes over again once the lease expires, and that the popup's open button
+reaches the side panel. It needs a browser that honours `--load-extension`
+(Chrome for Testing, or point `CHROME_PATH` at one) and a `bun run build` first.
+
 `bun run zip` produces a store-ready ZIP in `.output/`.
 
 ## Publishing

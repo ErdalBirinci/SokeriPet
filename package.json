@@ -12,6 +12,7 @@
     "test": "bun test",
     "og": "bun scripts/make-og.ts",
     "og:check": "bun scripts/check-og.ts",
+    "e2e": "bun scripts/e2e.ts",
     "postinstall": "wxt prepare"
   },
   "devDependencies": {
