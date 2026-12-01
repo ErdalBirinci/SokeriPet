@@ -90,8 +90,10 @@ reaches the side panel. It needs a browser that honours `--load-extension`
   `docs/STORE.md` holds the listing copy, screenshot order and privacy answers.
 - `bun run release` builds, zips and copies the archive to
   `docs/download/SokeriPet-chrome.zip`, which is the file the landing page
-  offers for `Load unpacked`. Bump the version in `package.json` and rerun it
-  after a change to the extension.
+  offers for `Load unpacked`, and writes the version and size the page quotes
+  between its `release:` markers. Bump the version in `package.json` and rerun it
+  after a change to the extension; `bun run download:check` (also in CI) fails if
+  the served archive is not exactly what the current build produces.
 - Permissions are only `storage`, `sidePanel` and `alarms` — no host
   permissions and no network requests, which is what the store's data-usage
   form should state.
