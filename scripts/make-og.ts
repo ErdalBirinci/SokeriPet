@@ -10,6 +10,7 @@
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { hashFile, sha256 } from './og-hash'
 
 const WIDTH = 1200
 const HEIGHT = 630
@@ -246,6 +247,20 @@ try {
   if (width !== WIDTH || height !== HEIGHT) {
     throw new Error(`expected ${WIDTH}x${HEIGHT}, got ${width}x${height}`)
   }
+
+  // Stamp which inputs produced this exact file, so CI can tell a current card
+  // from one drawn before the script or the arena shot changed.
+  const stamp = {
+    image: sha256(png),
+    sources: {
+      'docs/assets/arena.png': await hashFile(join(repo, 'docs/assets/arena.png')),
+      'scripts/make-og.ts': await hashFile(join(import.meta.dir, 'make-og.ts')),
+    },
+  }
+  await writeFile(
+    join(repo, 'docs/assets/og.sha256'),
+    `${JSON.stringify(stamp, null, 2)}\n`,
+  )
 } finally {
   await rm(work, { recursive: true, force: true })
 }
