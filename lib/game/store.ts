@@ -1,0 +1,133 @@
+import { get, set } from '../platform'
+import type { AwayMark } from './away'
+import { parseCgmReading, type CgmReading } from './bridge'
+import { leaseIsFresh, type FeedClock } from './clock'
+import { createInitialState } from './engine'
+import {
+  hudFrom,
+  parseAwayMark,
+  parseGameState,
+  parseHud,
+  sanitizeSettings,
+  type HudSnapshot,
+} from './save'
+import type { GameState, Settings } from './types'
+
+/** Every storage key lives here so the panel, popup and worker cannot drift. */
+export const KEYS = {
+  game: 'sokeri.game',
+  settings: 'sokeri.settings',
+  hud: 'sokeri.hud',
+  feed: 'sokeri.feed',
+  reading: 'sokeri.reading',
+  lastReading: 'sokeri.lastReading',
+  panel: 'sokeri.panel',
+  away: 'sokeri.away',
+  health: 'sokeri.health',
+} as const
+
+/** How long the panel's claim keeps the background from ticking. */
+export const PANEL_LEASE_MS = 20_000
+
+export async function readSettings(): Promise<Settings> {
+  return sanitizeSettings(await get(KEYS.settings))
+}
+
+export async function writeSettings(settings: Settings): Promise<void> {
+  await set({ [KEYS.settings]: settings })
+}
+
+export async function readGame(now = Date.now()): Promise<GameState> {
+  return parseGameState(await get(KEYS.game), now) ?? createInitialState(now)
+}
+
+export async function readHud(): Promise<HudSnapshot | null> {
+  return parseHud(await get(KEYS.hud))
+}
+
+export async function readFeed(): Promise<FeedClock | null> {
+  const value = await get(KEYS.feed)
+  if (!value || typeof value !== 'object') return null
+  const record = value as Record<string, unknown>
+  if (typeof record.at !== 'number' || typeof record.clock !== 'number') return null
+  return { at: record.at, clock: record.clock }
+}
+
+/**
+ * Persists the state together with its glanceable snapshot and the demo clock
+ * anchor, so whoever resumes knows exactly where the game clock stood.
+ */
+export async function writeGame(
+  state: GameState,
+  settings: Settings,
+  wallNow = Date.now(),
+): Promise<void> {
+  await set({
+    [KEYS.game]: state,
+    [KEYS.hud]: hudFrom(state, settings, wallNow),
+    [KEYS.feed]: { at: wallNow, clock: state.updatedAt },
+  })
+}
+
+export async function readAwayMark(): Promise<AwayMark | null> {
+  return parseAwayMark(await get(KEYS.away))
+}
+
+/**
+ * Called by the panel only: a reopened panel compares this mark with the stored
+ * state to say what the background credited while nobody was watching.
+ */
+export async function writeAwayMark(
+  state: GameState,
+  wallNow = Date.now(),
+): Promise<void> {
+  await set({
+    [KEYS.away]: {
+      at: wallNow,
+      level: state.level,
+      defeated: state.defeated,
+      inRangeMs: state.totals.inRangeMs,
+    },
+  })
+}
+
+/** The last worker failure, so the panel can say the loop had a problem. */
+export type HealthReport = { at: number; message: string }
+
+export async function writeHealth(message: string): Promise<void> {
+  await set({ [KEYS.health]: { at: Date.now(), message } })
+}
+
+export async function readHealth(): Promise<HealthReport | null> {
+  const value = await get(KEYS.health)
+  if (!value || typeof value !== 'object') return null
+  const record = value as Record<string, unknown>
+  if (typeof record.at !== 'number' || !Number.isFinite(record.at)) return null
+  return {
+    at: record.at,
+    message: typeof record.message === 'string' ? record.message : 'unknown error',
+  }
+}
+
+export async function readReading(): Promise<CgmReading | null> {
+  return parseCgmReading(await get(KEYS.lastReading))
+}
+
+export async function writeReading(reading: CgmReading | null): Promise<void> {
+  await set({ [KEYS.lastReading]: reading })
+}
+
+/** Claims the loop for the open panel; refreshed while it is visible. */
+export async function claimPanel(): Promise<void> {
+  await set({ [KEYS.panel]: { at: Date.now() } })
+}
+
+export async function releasePanel(): Promise<void> {
+  await set({ [KEYS.panel]: { at: 0 } })
+}
+
+export async function panelActive(now = Date.now()): Promise<boolean> {
+  const value = await get(KEYS.panel)
+  if (!value || typeof value !== 'object') return false
+  return leaseIsFresh((value as Record<string, unknown>).at, now, PANEL_LEASE_MS)
+}

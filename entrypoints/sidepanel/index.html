@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SokeriPet — Sugar Cavern</title>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="mark" aria-hidden="true">◈</span>
+          <span class="brand-text">
+            <strong>SokeriPet</strong>
+            <small>Sugar Cavern</small>
+          </span>
+        </div>
+        <div class="top-actions">
+          <span id="conn" class="chip" data-state="demo">demo feed</span>
+          <button
+            id="settings-toggle"
+            class="icon-btn"
+            type="button"
+            aria-label="Open settings"
+            aria-expanded="false"
+            aria-controls="settings"
+          >
+            ⚙
+          </button>
+        </div>
+      </header>
+
+      <section class="stage" aria-label="Battle arena">
+        <canvas
+          id="arena"
+          width="224"
+          height="132"
+          role="img"
+          aria-label="Pixel-art cave where your knight battles a sugar monster"
+        ></canvas>
+        <div class="stage-tags">
+          <span id="floor-tag">floor 1</span>
+          <span id="level-tag">lv 1</span>
+        </div>
+        <div id="banner" class="banner" role="status" aria-live="polite" hidden></div>
+      </section>
+
+      <section class="card readout">
+        <div class="readout-main">
+          <div class="value-wrap">
+            <span id="value" class="value">--</span>
+            <span id="unit" class="unit">mg/dL</span>
+          </div>
+          <div class="readout-side">
+            <span id="trend" class="trend" aria-hidden="true">→</span>
+            <span id="mode" class="mode-pill focus">Focus</span>
+          </div>
+        </div>
+        <div class="range" id="range">
+          <div class="range-band" id="range-band"></div>
+          <div class="range-marker" id="range-marker"></div>
+        </div>
+        <div class="range-labels">
+          <span id="range-low">70</span>
+          <span class="muted">target range</span>
+          <span id="range-high">180</span>
+        </div>
+      </section>
+
+      <section class="card meters">
+        <div class="meter">
+          <div class="meter-head">
+            <span>Shield</span><b id="shield-label">0 / 0</b>
+          </div>
+          <div class="track"><i id="shield-fill" class="fill shield"></i></div>
+        </div>
+        <div class="meter">
+          <div class="meter-head">
+            <span>Strike power</span><b id="power-label">0%</b>
+          </div>
+          <div class="track"><i id="power-fill" class="fill power"></i></div>
+        </div>
+        <p id="hint" class="hint">Hold the range to charge.</p>
+      </section>
+
+      <section class="card foe">
+        <div class="foe-head">
+          <span class="foe-label">Foe</span>
+          <span id="foe-name">Gumdrop Slime</span>
+          <span id="foe-state" class="chip tiny">fighting</span>
+        </div>
+        <div class="track hp"><i id="foe-fill" class="fill hp"></i></div>
+      </section>
+
+      <section class="stats" aria-label="Progress">
+        <div class="stat"><span>streak</span><b id="stat-streak">0 min</b></div>
+        <div class="stat"><span>best</span><b id="stat-best">0 min</b></div>
+        <div class="stat"><span>slain</span><b id="stat-slain">0</b></div>
+        <div class="stat"><span>in range</span><b id="stat-tir">0%</b></div>
+      </section>
+
+      <section class="card goal" aria-label="Daily goal">
+        <div class="goal-head">
+          <span>Today's goal</span>
+          <b id="goal-label">0 / 120 min in range</b>
+        </div>
+        <div class="track"><i id="goal-fill" class="fill goal"></i></div>
+        <div id="badges" class="badges"></div>
+        <div
+          id="history"
+          class="history"
+          aria-label="Time in range for each of the last 24 hours"
+        ></div>
+      </section>
+
+      <section id="away" class="away" aria-live="polite" hidden>
+        <span id="away-text"></span>
+        <button
+          id="away-close"
+          class="away-close"
+          type="button"
+          aria-label="Dismiss summary"
+        >
+          ✕
+        </button>
+      </section>
+
+      <section class="card log">
+        <h2>Battle log</h2>
+        <ul id="log"></ul>
+      </section>
+
+      <form id="settings" class="card settings" hidden>
+        <h2>Settings</h2>
+
+        <fieldset>
+          <legend>Glucose feed</legend>
+          <div class="seg">
+            <label>
+              <input type="radio" name="source" value="demo" />
+              <span>Demo feed</span>
+            </label>
+            <label>
+              <input type="radio" name="source" value="bridge" />
+              <span>SokeriExtension</span>
+            </label>
+          </div>
+          <p class="note">
+            The bridge listens for readings on <code>sokeri.reading</code> and
+            on runtime messages of type <code>sokeripet:reading</code>.
+          </p>
+        </fieldset>
+
+        <fieldset>
+          <legend>Units</legend>
+          <div class="seg">
+            <label>
+              <input type="radio" name="unit" value="mgdl" />
+              <span>mg/dL</span>
+            </label>
+            <label>
+              <input type="radio" name="unit" value="mmol" />
+              <span>mmol/L</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Target range</legend>
+          <div class="pair">
+            <label class="field">
+              <span>Low</span>
+              <input id="target-low" name="low" type="number" step="1" required />
+            </label>
+            <label class="field">
+              <span>High</span>
+              <input id="target-high" name="high" type="number" step="1" required />
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Demo speed</legend>
+          <label class="field">
+            <span>Game minutes per real minute</span>
+            <select id="demo-speed" name="speed">
+              <option value="1">1× (real time)</option>
+              <option value="60">60× (fast)</option>
+              <option value="120">120×</option>
+              <option value="240">240× (turbo)</option>
+            </select>
+          </label>
+        </fieldset>
+
+        <p id="form-error" class="error" role="alert" hidden></p>
+
+        <div class="actions">
+          <button type="submit" class="primary">Save settings</button>
+          <button type="button" id="reset" class="ghost">Reset pet</button>
+        </div>
+      </form>
+
+      <p class="footnote">
+        Not medical advice. SokeriPet only reads the feed you connect and never
+        writes to it.
+      </p>
+    </div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

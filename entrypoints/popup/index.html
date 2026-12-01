@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SokeriPet</title>
+  </head>
+  <body>
+    <main>
+      <header>
+        <span class="mark" aria-hidden="true">◈</span>
+        <span class="brand"><strong>SokeriPet</strong><small>Sugar Cavern</small></span>
+        <span id="source" class="chip">demo</span>
+      </header>
+
+      <section class="hero">
+        <div class="value-wrap">
+          <span id="value" class="value">--</span>
+          <span id="unit" class="unit">mg/dL</span>
+        </div>
+        <div class="tags">
+          <span id="trend" class="trend" aria-hidden="true">→</span>
+          <span id="mode" class="pill focus">Focus</span>
+        </div>
+      </section>
+
+      <div class="rangebar">
+        <i id="band"></i><b id="marker"></b>
+      </div>
+
+      <section class="grid">
+        <div><span>level</span><b id="level">1</b></div>
+        <div><span>streak</span><b id="streak">0 min</b></div>
+        <div><span>slain</span><b id="slain">0</b></div>
+        <div><span>in range</span><b id="tir">0%</b></div>
+      </section>
+
+      <p id="foe" class="foe">Foe: Gumdrop Slime</p>
+
+      <button id="open" type="button" class="primary">
+        Open SokeriPet <span aria-hidden="true">▸</span>
+      </button>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+
+      <footer>Your CGM data stays on this device.</footer>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

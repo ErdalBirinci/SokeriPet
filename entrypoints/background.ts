@@ -1,0 +1,152 @@
+import { browser } from 'wxt/browser'
+import { advance } from '../lib/game/advance'
+import { BRIDGE_MESSAGE } from '../lib/game/bridge'
+import { feedClockNow } from '../lib/game/clock'
+import { formatGlucose, unitLabel, zoneColor } from '../lib/game/glucose'
+import { ingestReading } from '../lib/game/ingest'
+import { createQueue } from '../lib/game/queue'
+import { simulatedSample } from '../lib/game/simulator'
+import {
+  KEYS,
+  panelActive,
+  readFeed,
+  readGame,
+  readHud,
+  readReading,
+  readSettings,
+  writeGame,
+  writeHealth,
+  writeReading,
+} from '../lib/game/store'
+
+const TICK_ALARM = 'sokeripet:tick'
+/** Chrome's minimum alarm period; feed messages also wake the loop. */
+const TICK_MINUTES = 0.5
+
+export default defineBackground(() => {
+  // A reading and a tick arrive through different Chrome events, and both write
+  // the same state. The queue runs them one at a time, in arrival order, so a
+  // slow write can never rewind the other and no minute is credited twice.
+  const enqueue = createQueue()
+
+  async function updateBadge(): Promise<void> {
+    const hud = await readHud()
+    if (!hud || hud.value === null) {
+      await browser.action.setBadgeText({ text: '' })
+      await browser.action.setTitle({
+        title: 'SokeriPet — waiting for a glucose reading',
+      })
+      return
+    }
+    const text = formatGlucose(hud.value, hud.unit).slice(0, 4)
+    await browser.action.setBadgeText({ text })
+    await browser.action.setBadgeBackgroundColor({ color: zoneColor(hud.zone) })
+    await browser.action.setTitle({
+      title: `SokeriPet — ${text} ${unitLabel(hud.unit)} · Lv ${hud.level}`,
+    })
+  }
+
+  /**
+   * The service worker owns the loop whenever the side panel is closed. While
+   * the panel is open it holds a short lease and ticks the same state at frame
+   * rate, so the game stays smooth and no minute is counted twice.
+   */
+  async function tickNow(): Promise<void> {
+    try {
+      if (await panelActive()) return
+      const wallNow = Date.now()
+      const settings = await readSettings()
+      const state = await readGame(wallNow)
+      const reading = settings.source === 'bridge' ? await readReading() : null
+      const now =
+        settings.source === 'demo'
+          ? feedClockNow(await readFeed(), wallNow, settings.demoSpeed)
+          : wallNow
+
+      const { state: next } = advance(state, {
+        now,
+        settings,
+        sampleAt:
+          settings.source === 'demo'
+            ? (at) => simulatedSample(settings.demoSeed, at)
+            : () => reading,
+      })
+
+      await writeGame(next, settings, wallNow)
+    } catch (error) {
+      console.error('SokeriPet could not advance the game.', error)
+      void writeHealth(error instanceof Error ? error.message : String(error))
+    }
+  }
+
+  /** Queued so a tick can never interleave with an ingestion. */
+  const tick = (): Promise<void> => enqueue(tickNow)
+
+  async function ingestNow(raw: unknown): Promise<void> {
+    const now = Date.now()
+    const settings = await readSettings()
+    const result = ingestReading({
+      raw,
+      now,
+      settings,
+      state: await readGame(now),
+      previous: await readReading(),
+      live: await panelActive(),
+    })
+    if (!result) return
+    // Settle the minutes before this reading with the value that was live then,
+    // store the new one, and let the tick carry on from its timestamp.
+    if (result.settled) await writeGame(result.settled, settings, now)
+    await writeReading(result.reading)
+    await tickNow()
+  }
+
+  const ingest = (raw: unknown): Promise<void> =>
+    enqueue(() => ingestNow(raw)).catch((error) => {
+      console.error('SokeriPet could not ingest the reading.', error)
+      void writeHealth(error instanceof Error ? error.message : String(error))
+    })
+
+  async function ensureAlarm(): Promise<void> {
+    try {
+      const existing = await browser.alarms.get(TICK_ALARM)
+      if (!existing) {
+        browser.alarms.create(TICK_ALARM, { periodInMinutes: TICK_MINUTES })
+      }
+    } catch (error) {
+      console.error('SokeriPet could not schedule its tick alarm.', error)
+      void writeHealth(error instanceof Error ? error.message : String(error))
+    }
+  }
+
+  browser.alarms.onAlarm.addListener((alarm) => {
+    if (alarm.name === TICK_ALARM) void tick()
+  })
+
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local') return
+    if (changes[KEYS.hud]) void updateBadge().catch(() => {})
+    if (changes[KEYS.reading]) void ingest(changes[KEYS.reading]?.newValue)
+    if (changes[KEYS.settings]) void tick()
+  })
+
+  browser.runtime.onMessage.addListener((message) => {
+    if (!message || typeof message !== 'object') return
+    if ((message as Record<string, unknown>).type !== BRIDGE_MESSAGE) return
+    void ingest(message)
+  })
+
+  browser.runtime.onInstalled.addListener(() => {
+    void ensureAlarm()
+    void tick()
+  })
+
+  browser.runtime.onStartup.addListener(() => {
+    void ensureAlarm()
+    void tick()
+  })
+
+  void ensureAlarm()
+  void updateBadge().catch(() => {})
+  void tick()
+})
