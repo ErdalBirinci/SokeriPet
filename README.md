@@ -76,6 +76,9 @@ in a tab).
   the manifest, so the toolbar and the store listing show the mint gem.
 - `bun run zip` writes the store-ready archive; `bun run build` remains the
   unpacked build for manual testing.
+- `bun run og` redraws the 1200×630 social card (`docs/assets/og.png`) with a
+  canvas in headless Chrome; set `CHROME_PATH` if the browser is not installed
+  in a standard location.
 - Permissions are only `storage`, `sidePanel` and `alarms` — no host
   permissions and no network requests, which is what the store's data-usage
   form should state.
