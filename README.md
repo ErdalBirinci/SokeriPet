@@ -8,6 +8,10 @@ knight's shield and strike power; the knight then auto-battles sugar monsters in
 the Sugar Cavern. Out-of-range swings change the knight's state instead of
 taking anything away:
 
+<p align="center">
+  <img src="docs/assets/panel.png" width="360" alt="The SokeriPet side panel: a knight facing a Caramel Wraith beside the live glucose readout, shield and strike meters, streak stats and today's goal.">
+</p>
+
 | State | Trigger | What happens |
 | --- | --- | --- |
 | **Focus** | inside 70–180 mg/dL (3.9–10.0 mmol/L) | +25 strike power and +12 shield per minute, auto-strikes when the gauge is full |
@@ -78,6 +82,8 @@ in a tab).
 - `PRIVACY.md` holds the short policy text for the listing.
 
 ## The side panel
+
+![The Sugar Cavern arena: floor 3, the knight with sword and shield, and a Caramel Wraith](docs/assets/arena.png)
 
 - **Arena** — pixel-art canvas at a 224×132 logical resolution, scaled with
   nearest-neighbour. It is drawn with `fillRect` only, so it stays crisp and
@@ -177,3 +183,7 @@ The panel also renders in a normal browser tab: `platform.ts` falls back to
   insulin, food or treatment.
 - Firefox builds with `bunx wxt build -b firefox`, but the side panel API is
   Chromium-only; only the Chromium build is verified here.
+
+## License
+
+MIT © 2026 Erdal Birinci — see [LICENSE](LICENSE).
