@@ -3,7 +3,9 @@
 Everything the listing form asks for, ready to paste. Artwork lives in
 `docs/store/` and is regenerated with `bun run store` (needs a Chromium; set
 `CHROME_PATH` if it is not in a standard place). The upload package is
-`bun run zip` → `.output/browser-extension-1.0.0-chrome.zip`.
+`bun run zip` → `.output/browser-extension-1.0.0-chrome.zip`; `bun run release`
+does that and then refreshes `docs/download/SokeriPet-chrome.zip`, the copy the
+landing page hands out for manual installs.
 
 ---
 

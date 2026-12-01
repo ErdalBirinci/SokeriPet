@@ -97,11 +97,18 @@
               Cavern while you get on with your day.
             </p>
             <div class="cta-row">
-              <a class="btn btn-solid" href="https://github.com/ErdalBirinci/SokeriPet">
-                Read the source
+              <a
+                class="btn btn-solid"
+                href="download/SokeriPet-chrome.zip"
+                download
+              >
+                Download for Chrome
               </a>
-              <a class="btn btn-line" href="#install">Install it locally</a>
+              <a class="btn btn-line" href="#install">How to install</a>
             </div>
+            <p class="download-meta">
+              v1.0.0 · 30 KB ZIP · unpacked extension, Chrome 116 or newer
+            </p>
             <ul class="trust">
               <li>Local-only data</li>
               <li>No accounts</li>
@@ -462,11 +469,22 @@ while (cursor &lt; now) {
         <div class="shell install">
           <header class="section-head">
             <span class="kicker">Install</span>
-            <h2>Build it and load it in a minute.</h2>
+            <h2>Download it and load it in two minutes.</h2>
             <p>
-              SokeriPet is not in the Chrome Web Store yet. The build output is an
-              unpacked extension; the store archive is one command away.
+              SokeriPet is not in the Chrome Web Store yet, so the release is a
+              plain ZIP you load yourself. No account, no installer, nothing to
+              sign up for.
             </p>
+            <div class="download-row">
+              <a
+                class="btn btn-solid"
+                href="download/SokeriPet-chrome.zip"
+                download
+              >
+                Download SokeriPet
+              </a>
+              <span class="download-meta">v1.0.0 · 30 KB · Chrome 116+</span>
+            </div>
           </header>
 
           <div class="install-grid">
@@ -474,28 +492,34 @@ while (cursor &lt; now) {
               <li>
                 <span class="step-num">1</span>
                 <div>
-                  <h3>Clone and build</h3>
-                  <p>Bun is the toolchain of record; npm works too.</p>
+                  <h3>Unzip the download</h3>
+                  <p>
+                    Extract <code>SokeriPet-chrome.zip</code> into a folder you
+                    will keep. Chrome reads the extension from that folder, so
+                    moving or deleting it later removes the pet.
+                  </p>
                 </div>
               </li>
               <li>
                 <span class="step-num">2</span>
                 <div>
-                  <h3>Load the unpacked build</h3>
+                  <h3>Load it as an unpacked extension</h3>
                   <p>
-                    Open <code>chrome://extensions</code>, turn on Developer mode,
-                    then <em>Load unpacked</em> and pick
-                    <code>.output/chrome-mv3</code>.
+                    Open <code>chrome://extensions</code>, turn on <em>Developer
+                    mode</em> in the top right, choose <em>Load unpacked</em> and
+                    pick the folder you just extracted.
                   </p>
                 </div>
               </li>
               <li>
                 <span class="step-num">3</span>
                 <div>
-                  <h3>Open the panel</h3>
+                  <h3>Open the side panel</h3>
                   <p>
                     Click the toolbar icon for the compact readout, then
-                    <em>Open SokeriPet</em>. The side panel API needs Chrome 116+.
+                    <em>Open SokeriPet</em>. Chrome 116 or newer is required, and
+                    Chrome asks once per launch whether to keep developer-mode
+                    extensions on.
                   </p>
                 </div>
               </li>
@@ -503,7 +527,7 @@ while (cursor &lt; now) {
 
             <div class="code-card code-card-tall">
               <div class="code-head">
-                <span>terminal</span>
+                <span>or build from source</span>
                 <span class="code-dot" aria-hidden="true"></span>
               </div>
               <pre><code><span class="c-dim"># get the code</span>

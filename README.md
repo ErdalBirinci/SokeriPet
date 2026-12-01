@@ -88,6 +88,10 @@ reaches the side panel. It needs a browser that honours `--load-extension`
   in a standard location.
 - `bun run store` renders the store artwork into `docs/store/`, and
   `docs/STORE.md` holds the listing copy, screenshot order and privacy answers.
+- `bun run release` builds, zips and copies the archive to
+  `docs/download/SokeriPet-chrome.zip`, which is the file the landing page
+  offers for `Load unpacked`. Bump the version in `package.json` and rerun it
+  after a change to the extension.
 - Permissions are only `storage`, `sidePanel` and `alarms` — no host
   permissions and no network requests, which is what the store's data-usage
   form should state.

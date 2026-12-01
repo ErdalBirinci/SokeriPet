@@ -817,6 +817,23 @@ code {
 }
 
 /* ---------------------------------------------------------------- install */
+.download-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 24px;
+}
+
+.download-meta {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.cta-row + .download-meta {
+  margin-top: 16px;
+}
+
 .install-grid {
   display: grid;
   grid-template-columns: 1.02fr 0.98fr;
