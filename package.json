@@ -13,6 +13,7 @@
     "og": "bun scripts/make-og.ts",
     "og:check": "bun scripts/check-og.ts",
     "e2e": "bun scripts/e2e.ts",
+    "store": "bun scripts/store-assets.ts",
     "postinstall": "wxt prepare"
   },
   "devDependencies": {
