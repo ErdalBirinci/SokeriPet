@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SokeriPet — your glucose curve is a dungeon</title>
+    <meta
+      name="description"
+      content="SokeriPet is a pixel-art idle RPG for Chrome's side panel. Minutes inside your target range charge a knight's shield and strike power; the knight clears a sugar cavern while you get on with your day. Local-only, no accounts, no network requests."
+    />
+    <meta name="theme-color" content="#fbf9f4" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="SokeriPet — your glucose curve is a dungeon" />
+    <meta
+      property="og:description"
+      content="A pixel-art idle RPG fed by your CGM readings, living in Chrome's side panel. In range means progress. Everything stays on your device."
+    />
+    <meta property="og:image" content="assets/panel.png" />
+    <link rel="icon" type="image/png" href="assets/icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="nav">
+      <div class="shell nav-inner">
+        <a class="brand" href="#top" aria-label="SokeriPet home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 3.5 20.5 12 12 20.5 3.5 12Z" fill="#12674c" />
+              <path d="M12 3.5 20.5 12 12 12Z" fill="#3f9d78" />
+              <path d="M12 12 20.5 12 12 20.5Z" fill="#0c4c38" />
+            </svg>
+          </span>
+          <span class="brand-text">SokeriPet</span>
+        </a>
+        <nav class="nav-links" aria-label="Sections">
+          <a href="#how">How it works</a>
+          <a href="#features">Features</a>
+          <a href="#inside">Under the hood</a>
+          <a href="#privacy">Privacy</a>
+        </nav>
+        <a class="btn btn-ghost" href="https://github.com/ErdalBirinci/SokeriPet">
+          <svg viewBox="0 0 16 16" aria-hidden="true" class="gh">
+            <path
+              fill="currentColor"
+              d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"
+            />
+          </svg>
+          GitHub
+        </a>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero" id="top">
+        <div class="shell hero-grid">
+          <div class="hero-copy">
+            <span class="eyebrow">
+              <span class="dot" aria-hidden="true"></span>
+              Chrome side panel · Manifest V3
+            </span>
+            <h1>Your glucose curve is a dungeon.</h1>
+            <p class="lede">
+              SokeriPet turns time in range into a fight. Every minute you spend
+              inside your target band charges the knight's shield and strike
+              power; the knight spends it on the sugar monsters of the Sugar
+              Cavern while you get on with your day.
+            </p>
+            <div class="cta-row">
+              <a class="btn btn-solid" href="https://github.com/ErdalBirinci/SokeriPet">
+                Read the source
+              </a>
+              <a class="btn btn-line" href="#install">Install it locally</a>
+            </div>
+            <ul class="trust">
+              <li>Local-only data</li>
+              <li>No accounts</li>
+              <li>No network requests</li>
+            </ul>
+          </div>
+
+          <div class="hero-visual">
+            <div class="glow" aria-hidden="true"></div>
+            <figure class="panel-card">
+              <div class="panel-bar" aria-hidden="true">
+                <span></span><span></span><span></span>
+              </div>
+              <img
+                src="assets/panel.png"
+                width="1000"
+                height="1440"
+                alt="The SokeriPet side panel: a pixel-art arena with a knight fighting a Caramel Wraith, a glucose readout of 150 mg/dL in focus mode, shield and strike meters, streak stats and today's goal."
+              />
+            </figure>
+            <div class="chip chip-top">
+              <strong>+25</strong>
+              <span>strike power per in-range minute</span>
+            </div>
+            <div class="chip chip-bottom">
+              <strong>Elder boss</strong>
+              <span>every fifth floor, double health</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="facts">
+        <div class="shell facts-grid">
+          <div class="fact">
+            <span class="fact-num">1 min</span>
+            <span class="fact-label">the smallest unit the game ever credits</span>
+          </div>
+          <div class="fact">
+            <span class="fact-num">30 s</span>
+            <span class="fact-label">worker alarm that keeps the fight going</span>
+          </div>
+          <div class="fact">
+            <span class="fact-num">0</span>
+            <span class="fact-label">network requests, permissions to hosts, trackers</span>
+          </div>
+          <div class="fact">
+            <span class="fact-num">95</span>
+            <span class="fact-label">unit tests on the rules and the clocks</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="how">
+        <div class="shell">
+          <header class="section-head">
+            <span class="kicker">How it works</span>
+            <h2>Three steps, then it runs itself.</h2>
+            <p>
+              SokeriPet never talks to a sensor. It reads one small, validated
+              contract — a glucose value and a timestamp — and turns the minutes
+              between readings into progress.
+            </p>
+          </header>
+
+          <ol class="steps">
+            <li class="step">
+              <span class="step-num">01</span>
+              <h3>Pick a feed</h3>
+              <p>
+                Start with the built-in simulator: a seeded glucose curve with
+                meals and activity dips, running at 60× so a real minute is an
+                hour in the cavern. When you are ready, the existing
+                SokeriExtension pipeline pushes real readings into
+                <code>sokeri.reading</code>.
+              </p>
+            </li>
+            <li class="step">
+              <span class="step-num">02</span>
+              <h3>Stay in range</h3>
+              <p>
+                Inside 70–180 mg/dL the knight gains <strong>+25 strike power</strong>
+                and <strong>+12 shield</strong> per minute. The gauge fills, the
+                knight strikes on its own, and the shield decides how long the
+                fight lasts.
+              </p>
+            </li>
+            <li class="step">
+              <span class="step-num">03</span>
+              <h3>Climb the cavern</h3>
+              <p>
+                Floors get deeper, every fifth one is an Elder boss, and a daily
+                goal, six badges and a 24-hour time-in-range strip record how the
+                day actually went. Progress is never taken away: a retreat keeps
+                the monster's damage.
+              </p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="section section-tint" id="features">
+        <div class="shell">
+          <header class="section-head">
+            <span class="kicker">What is inside</span>
+            <h2>A small game with unusually careful rules.</h2>
+            <p>
+              The mechanics are tuned so that a bad hour never punishes you, and
+              a good one is always worth something.
+            </p>
+          </header>
+
+          <div class="cards">
+            <article class="card">
+              <span class="card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <path d="M4 14a8 8 0 0 1 16 0" stroke-linecap="round" />
+                  <path d="M12 14v5" stroke-linecap="round" />
+                  <circle cx="12" cy="14" r="1.6" fill="currentColor" stroke="none" />
+                </svg>
+              </span>
+              <h3>Range is the arena</h3>
+              <p>
+                Minutes inside the band feed the shield and the strike gauge.
+                Minutes outside never subtract anything — they only change what
+                the knight is doing.
+              </p>
+            </article>
+
+            <article class="card">
+              <span class="card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <path d="M5 19V9l7-4 7 4v10" stroke-linejoin="round" />
+                  <path d="M9 19v-5h6v5" stroke-linejoin="round" />
+                </svg>
+              </span>
+              <h3>Three hero modes</h3>
+              <p>
+                <strong>Focus</strong> inside range. <strong>Hyper Warrior</strong>
+                on a steep rise, hitting harder but landing only 40% of strikes.
+                <strong> Hypo Sleep</strong> on a low, lying down with the charge
+                kept intact.
+              </p>
+            </article>
+
+            <article class="card">
+              <span class="card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <path d="M12 3l7 4v6c0 4-3 6.5-7 8-4-1.5-7-4-7-8V7l7-4Z" stroke-linejoin="round" />
+                </svg>
+              </span>
+              <h3>Elder bosses</h3>
+              <p>
+                Every fifth floor is a boss with double health and double XP, so
+                the difficulty steps instead of drifting. A broken shield means a
+                retreat and a comeback bonus, not a loss.
+              </p>
+            </article>
+
+            <article class="card">
+              <span class="card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <rect x="4" y="5" width="16" height="15" rx="2.5" />
+                  <path d="M8 3v4M16 3v4M4 10h16" stroke-linecap="round" />
+                </svg>
+              </span>
+              <h3>A goal that follows the real day</h3>
+              <p>
+                120 in-range minutes pay the daily goal once. The counter is keyed
+                to the wall clock, so even the 60× demo clock cannot hand out a
+                second reward inside one real day.
+              </p>
+            </article>
+
+            <article class="card">
+              <span class="card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <circle cx="12" cy="12" r="8.5" />
+                  <path d="M12 7.5V12l3 2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </span>
+              <h3>The clock never stops</h3>
+              <p>
+                A background worker advances the game every 30 seconds and on
+                every reading, so time in range, strikes and levels keep counting
+                while the panel is closed. The panel holds a 20-second lease and
+                ticks the same state for smooth animation.
+              </p>
+            </article>
+
+            <article class="card">
+              <span class="card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <rect x="5" y="10.5" width="14" height="9.5" rx="2.5" />
+                  <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" stroke-linecap="round" />
+                </svg>
+              </span>
+              <h3>Local by construction</h3>
+              <p>
+                Three permissions — <code>storage</code>, <code>sidePanel</code>,
+                <code>alarms</code> — no host permissions, no content scripts, no
+                requests. Readings are stored on the device and never written back
+                to a sensor.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="inside">
+        <div class="shell split">
+          <div class="split-copy">
+            <span class="kicker">Under the hood</span>
+            <h2>Time is sliced, never guessed.</h2>
+            <p class="split-lede">
+              The whole game is one pure reducer. <code>advance()</code> is the
+              only way time passes: it walks from the stored <code>updatedAt</code>
+              to now in one-minute slices, so a minute can never be counted twice
+              and a long absence is replayed as many small steps instead of one
+              leap.
+            </p>
+            <ul class="ticks">
+              <li>
+                <strong>Catch-up is capped.</strong> A single worker catch-up
+                replays at most four hours; reopening the panel replays at most
+                one game day, then reports the skipped span instead of pretending
+                it happened.
+              </li>
+              <li>
+                <strong>One writer at a time.</strong> The open panel holds a
+                20-second lease; the worker skips its tick while that lease is
+                fresh and takes over the moment the panel goes away. A second
+                panel adopts only a genuinely newer state.
+              </li>
+              <li>
+                <strong>Readings settle in order.</strong> The minutes before a new
+                value arrived were lived under the previous one, so they are
+                advanced with it first — a jump from 110 to 250 mg/dL cannot
+                rewrite the range time that came before.
+              </li>
+              <li>
+                <strong>Exact tests.</strong> <code>step()</code> is pure and
+                deterministic given a random source, so balance, bosses, the daily
+                goal and the clocks are covered by 95 assertions rather than
+                eyeballing.
+              </li>
+            </ul>
+          </div>
+
+          <div class="split-code">
+            <div class="code-card">
+              <div class="code-head">
+                <span>lib/game/advance.ts</span>
+                <span class="code-dot" aria-hidden="true"></span>
+              </div>
+              <pre><code><span class="c-dim">// the only way time passes</span>
+while (cursor &lt; now) {
+  const sliceEnd = Math.min(now, cursor + MINUTE)
+  const result = step(current, { now: sliceEnd, … })
+  current = result.state
+  cursor = sliceEnd
+}</code></pre>
+            </div>
+
+            <div class="code-card code-card-alt">
+              <div class="code-head">
+                <span>feed contract</span>
+                <span class="code-dot" aria-hidden="true"></span>
+              </div>
+              <pre><code>await chrome.storage.local.set({
+  <span class="c-key">'sokeri.reading'</span>: {
+    value: <span class="c-num">112</span>,
+    unit: <span class="c-str">'mgdl'</span>,
+    at: Date.now(),
+  },
+})</code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section-tint" id="feed">
+        <div class="shell">
+          <header class="section-head">
+            <span class="kicker">Connecting a CGM</span>
+            <h2>Two ways in, one contract.</h2>
+            <p>
+              Values are converted to mg/dL internally, clamped to 20–600 mg/dL,
+              and impossible payloads are dropped, so a broken feed can never move
+              the game. A reading older than twelve minutes simply stops counting.
+            </p>
+          </header>
+
+          <div class="feed-grid">
+            <article class="feed-card">
+              <h3>Storage key</h3>
+              <p>The quiet path: write the current value and let the worker pick it up.</p>
+              <pre><code>chrome.storage.local.set({
+  <span class="c-key">'sokeri.reading'</span>: {
+    value: <span class="c-num">112</span>, unit: <span class="c-str">'mgdl'</span>,
+    at: Date.now(),
+  },
+})</code></pre>
+            </article>
+            <article class="feed-card">
+              <h3>Runtime message</h3>
+              <p>The push path: send the reading straight to the worker.</p>
+              <pre><code>chrome.runtime.sendMessage({
+  type: <span class="c-str">'sokeripet:reading'</span>,
+  value: <span class="c-num">6.2</span>, unit: <span class="c-str">'mmol'</span>,
+  at: Date.now(),
+})</code></pre>
+            </article>
+          </div>
+          <p class="feed-note">
+            Accepted shapes: <code>{ value, unit }</code>, <code>{ valueMgdl }</code>,
+            <code>{ mgdl }</code>, a bare number, or any of those nested under
+            <code>reading</code>, <code>sample</code> or <code>data</code>. A value
+            under 30 without a declared unit is read as mmol/L.
+          </p>
+        </div>
+      </section>
+
+      <section class="section" id="privacy">
+        <div class="shell privacy">
+          <div class="privacy-copy">
+            <span class="kicker">Privacy</span>
+            <h2>Your numbers stay yours.</h2>
+            <p>
+              SokeriPet is a toy that reads a number. It has no servers, no
+              analytics and no account, and it never writes back to the CGM source.
+              Everything it knows lives in <code>chrome.storage.local</code> on
+              your machine.
+            </p>
+          </div>
+          <ul class="privacy-list">
+            <li>
+              <span class="pill">storage</span>
+              the game state, settings and the last reading
+            </li>
+            <li>
+              <span class="pill">sidePanel</span>
+              the panel itself
+            </li>
+            <li>
+              <span class="pill">alarms</span>
+              the 30-second tick
+            </li>
+            <li class="warn">
+              This is a game, not a medical device or a therapy aid. It gives no
+              advice on insulin, food or treatment.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section section-tint" id="install">
+        <div class="shell install">
+          <header class="section-head">
+            <span class="kicker">Install</span>
+            <h2>Build it and load it in a minute.</h2>
+            <p>
+              SokeriPet is not in the Chrome Web Store yet. The build output is an
+              unpacked extension; the store archive is one command away.
+            </p>
+          </header>
+
+          <div class="install-grid">
+            <ol class="install-steps">
+              <li>
+                <span class="step-num">1</span>
+                <div>
+                  <h3>Clone and build</h3>
+                  <p>Bun is the toolchain of record; npm works too.</p>
+                </div>
+              </li>
+              <li>
+                <span class="step-num">2</span>
+                <div>
+                  <h3>Load the unpacked build</h3>
+                  <p>
+                    Open <code>chrome://extensions</code>, turn on Developer mode,
+                    then <em>Load unpacked</em> and pick
+                    <code>.output/chrome-mv3</code>.
+                  </p>
+                </div>
+              </li>
+              <li>
+                <span class="step-num">3</span>
+                <div>
+                  <h3>Open the panel</h3>
+                  <p>
+                    Click the toolbar icon for the compact readout, then
+                    <em>Open SokeriPet</em>. The side panel API needs Chrome 116+.
+                  </p>
+                </div>
+              </li>
+            </ol>
+
+            <div class="code-card code-card-tall">
+              <div class="code-head">
+                <span>terminal</span>
+                <span class="code-dot" aria-hidden="true"></span>
+              </div>
+              <pre><code><span class="c-dim"># get the code</span>
+git clone https://github.com/ErdalBirinci/SokeriPet
+cd SokeriPet
+
+<span class="c-dim"># install and build</span>
+bun install
+bun run build
+
+<span class="c-dim"># checks and the store archive</span>
+bun test
+bun run typecheck
+bun run zip</code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="closing">
+        <div class="shell closing-inner">
+          <div>
+            <h2>A small game about a big number.</h2>
+            <p>
+              Pixel art, honest clocks and no cloud. Star it, fork it, feed it
+              your own curve.
+            </p>
+          </div>
+          <div class="closing-cta">
+            <a class="btn btn-solid" href="https://github.com/ErdalBirinci/SokeriPet">
+              github.com/ErdalBirinci/SokeriPet
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="shell footer-inner">
+        <span class="brand small">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 3.5 20.5 12 12 20.5 3.5 12Z" fill="#12674c" />
+              <path d="M12 3.5 20.5 12 12 12Z" fill="#3f9d78" />
+              <path d="M12 12 20.5 12 12 20.5Z" fill="#0c4c38" />
+            </svg>
+          </span>
+          SokeriPet
+        </span>
+        <span class="footer-note">
+          Built with WXT, TypeScript and a 224×132 canvas. Not a medical device.
+        </span>
+        <nav class="footer-links" aria-label="Project">
+          <a href="https://github.com/ErdalBirinci/SokeriPet">Source</a>
+          <a href="https://github.com/ErdalBirinci/SokeriPet/blob/master/PRIVACY.md">Privacy</a>
+          <a href="https://github.com/ErdalBirinci/SokeriPet#readme">README</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>
