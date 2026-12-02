@@ -126,7 +126,9 @@ panel, and it keeps that progress while the panel is closed.
 ```
 storage — Saves the game state, the settings and the last reading on the device
 so progress survives restarts and the background worker can pick up where the
-panel left off. Nothing is written to a remote store.
+panel left off. Nothing leaves the device unless the player turns on the optional
+progress sync, and then only progress (never a reading) is written to Chrome's own
+synced storage under the player's account.
 
 sidePanel — Displays the game in Chrome's side panel. The extension injects no
 other surface.
@@ -142,7 +144,9 @@ panel. It never contains a reading or any health advice.
 **Are you using remote code?** — No. All code ships in the package; there is no
 eval of downloaded scripts.
 
-**Data collection** — This item does not collect user data.
+**Data collection** — No, the extension collects nothing. Answer "no" even
+though progress sync exists: it is opt-in, goes through the player's own Chrome
+account rather than the developer, and never carries a reading.
 
 Supporting answer if the form asks for detail:
 
@@ -151,6 +155,12 @@ Glucose readings are written into chrome.storage.local by the user's own CGM
 bridge (or produced by the built-in demo simulator). They are read on the device
 to drive the game and are never transmitted: the extension requests no host
 permissions, makes no network requests and has no analytics or accounts.
+
+If the player turns progress sync on, only progress (level, XP, floor, badges and
+totals) is written to chrome.storage.sync, which Chrome syncs through that
+player's own account. No reading, streak, history or timestamp is included, the
+setting is off by default, and the developer has no server and no way to read
+it. Nothing is sold, shared with third parties or used for advertising.
 ```
 
 **Certifications** — all three apply (not sold to third parties, not used for
@@ -168,7 +178,9 @@ https://erdalbirinci.github.io/SokeriPet/privacy.html
 
 - [ ] `bun run build && bun run zip` and load `.output/chrome-mv3` once by hand.
 - [ ] Confirm the published build talks to no network (DevTools → Network while
-      the panel runs).
+      the panel runs, with progress sync off and on).
+- [ ] Answer the data-usage form "No" and paste the synced-progress detail from
+      above so the declaration and the panel's Chrome sync setting agree.
 - [ ] Upload `docs/store/*.png` and paste the copy above.
 - [ ] Add the privacy policy URL and fill the privacy practices tab.
 - [ ] Developer account: verified email, $5 one-time registration fee.

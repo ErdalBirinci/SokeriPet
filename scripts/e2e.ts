@@ -169,10 +169,12 @@ try {
   findings.browser = (await http('/json/version')).Browser
   check('Chrome is up', true, findings.browser)
 
+  // A cold profile on a busy disk can take a while to start the extension's
+  // service worker, so this waits for the target instead of assuming a delay.
   await waitFor(async () => {
     const targets = (await http('/json/list')) as any[]
     return targets.some((t) => String(t.url).startsWith('chrome-extension://'))
-  }, 'extension targets', 20_000)
+  }, 'extension targets', 60_000)
 
   const extensionIds = [
     ...new Set(
@@ -189,7 +191,14 @@ try {
       'PUT',
     )
     const client = await Cdp.connect(target.webSocketDebuggerUrl)
-    await sleep(600)
+    await waitFor(
+      async () =>
+        (await client
+          .eval<string>('document.readyState')
+          .catch(() => '')) === 'complete',
+      'popup load',
+      20_000,
+    )
     const info = await client
       .eval<{ id?: string; name?: string; version?: string; error?: string }>(
         '(() => { try { return { id: chrome.runtime.id, name: chrome.runtime.getManifest().name, version: chrome.runtime.getManifest().version } } catch (error) { return { error: String(error) } } })()',
@@ -213,11 +222,33 @@ try {
       `(async () => (await chrome.storage.local.get(${JSON.stringify(key)}))[${JSON.stringify(key)}])()`,
     )
 
-  const alarmTick = async (waitMs = 4_000) => {
+  /**
+   * Fires the tick alarm and waits for the worker to write.
+   *
+   * A fired alarm can land a little late on a loaded machine, so the wait is a
+   * poll with a bounded deadline and the alarm is re-fired if the first one did
+   * not land. The assertion itself never changes: the stored game must move.
+   */
+  const fireTick = async () => {
     await page!.eval(
-      '(async () => { await chrome.alarms.clear("sokeripet:tick"); chrome.alarms.create("sokeripet:tick", { when: Date.now() + 500 }) })()',
+      '(async () => { await chrome.alarms.clear("sokeripet:tick"); chrome.alarms.create("sokeripet:tick", { when: Date.now() + 300 }) })()',
     )
-    await sleep(waitMs)
+  }
+
+  const tickLanded = async (baseline: number): Promise<boolean> => {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      await fireTick()
+      const landed = await waitFor(
+        async () =>
+          Number((await storage('sokeri.game'))?.updatedAt ?? 0) > baseline,
+        'worker tick',
+        8_000,
+      )
+        .then(() => true)
+        .catch(() => false)
+      if (landed) return true
+    }
+    return false
   }
 
   // 1. The periodic tick alarm is registered.
@@ -248,11 +279,12 @@ try {
   await sleep(1_500)
   await page.eval('(async () => chrome.storage.local.set({ "sokeri.panel": { at: 0 } }))()')
   const before = await storage('sokeri.game')
-  await alarmTick()
+  const beforeAt = Number(before?.updatedAt ?? 0)
+  findings.tickLanded = await tickLanded(beforeAt)
   const afterTick = await storage('sokeri.game')
   findings.workerTick = { before, after: afterTick }
   const advanced =
-    Number(afterTick?.updatedAt ?? 0) > Number(before?.updatedAt ?? 0) &&
+    Number(afterTick?.updatedAt ?? 0) > beforeAt &&
     Number(afterTick?.totals?.inRangeMs ?? 0) > Number(before?.totals?.inRangeMs ?? 0)
   check(
     'Worker advances the game with no panel',
@@ -265,7 +297,8 @@ try {
   // 3. A fresh lease gates the worker.
   await page.eval('(async () => chrome.storage.local.set({ "sokeri.panel": { at: Date.now() } }))()')
   const leasedBefore = await storage('sokeri.game')
-  await alarmTick()
+  await fireTick()
+  await sleep(5_000)
   const leasedAfter = await storage('sokeri.game')
   findings.leaseGate = { before: leasedBefore?.updatedAt, after: leasedAfter?.updatedAt }
   check(
@@ -286,7 +319,13 @@ try {
     'panel load',
     20_000,
   )
-  await sleep(6_000)
+  await waitFor(
+    async () =>
+      Number((await storage('sokeri.game'))?.updatedAt ?? 0) >
+      Number(afterTick?.updatedAt ?? 0),
+    'panel tick',
+    25_000,
+  )
   const lease = await storage('sokeri.panel')
   const panelState = await storage('sokeri.game')
   findings.panelLease = { lease, updatedAt: panelState?.updatedAt }
@@ -304,7 +343,12 @@ try {
   // 5. After the panel goes away the worker takes over once the lease expires.
   await http(`/json/close/${panelTarget.id}`)
   panel.close()
-  await sleep(1_500)
+  await waitFor(async () => {
+    const targets = (await http('/json/list')) as any[]
+    return !targets.some((t) => t.id === panelTarget.id)
+  }, 'panel close', 15_000).catch(() => {
+    // A panel that is slow to close still loses its lease; expiry covers it.
+  })
   const leaseAtClose = await storage('sokeri.panel')
   findings.leaseAtClose = leaseAtClose
   findings.leaseReleasedOnClose = Number(leaseAtClose?.at ?? -1) === 0
@@ -323,9 +367,12 @@ try {
   }
   findings.leaseAgeWhenWorkerCanTick = leaseAgeWhenWorkerCanTick
   const releasedBefore = await storage('sokeri.game')
-  await alarmTick(5_000)
+  findings.workerResumed = await tickLanded(
+    Number(releasedBefore?.updatedAt ?? 0),
+  )
   const releasedAfter = await storage('sokeri.game')
   findings.workerResumed =
+    findings.workerResumed &&
     Number(releasedAfter?.updatedAt ?? 0) > Number(releasedBefore?.updatedAt ?? 0)
   check(
     'Worker takes over after the lease expires',
@@ -357,19 +404,43 @@ try {
       clickCount: 1,
     })
   }
-  await sleep(2_500)
-  const targetsAfterClick = (await http('/json/list')) as any[]
-  findings.popupStillOpen = targetsAfterClick.some((t) => String(t.url).endsWith('/popup.html'))
+  // Poll for the outcome rather than sleeping a fixed time: the popup has to
+  // close and a second side-panel target has to appear.
+  let targetsAfterClick: any[] = []
+  await waitFor(
+    async () => {
+      targetsAfterClick = (await http('/json/list')) as any[]
+      return (
+        targetsAfterClick.some(
+          (t) => String(t.url).includes('sidepanel.html') && t.id !== panelTarget.id,
+        ) &&
+        !targetsAfterClick.some((t) => String(t.url).endsWith('/popup.html'))
+      )
+    },
+    'popup opens the side panel',
+    20_000,
+  ).catch(() => {
+    // Leave the findings empty so the check below still reports the failure.
+  })
+  findings.popupStillOpen = targetsAfterClick.some((t) =>
+    String(t.url).endsWith('/popup.html'),
+  )
   const openedPanel = targetsAfterClick.find(
     (t) => String(t.url).includes('sidepanel.html') && t.id !== panelTarget.id,
   )
   findings.openedPanel = openedPanel ? { type: openedPanel.type } : null
   if (openedPanel) {
     const opened = await Cdp.connect(openedPanel.webSocketDebuggerUrl)
-    await sleep(2_500)
-    findings.openedPanel.readyState = await opened
-      .eval<string>('document.readyState')
-      .catch((error) => error.message)
+    findings.openedPanel.readyState = await waitFor(
+      async () =>
+        (await opened
+          .eval<string>('document.readyState')
+          .catch(() => '')) === 'complete',
+      'opened panel load',
+      20_000,
+    )
+      .then(() => 'complete')
+      .catch(() => 'incomplete')
     findings.openedPanel.lease = await opened
       .eval('(async () => (await chrome.storage.local.get("sokeri.panel"))["sokeri.panel"])()')
       .catch((error) => `unavailable: ${error.message}`)
