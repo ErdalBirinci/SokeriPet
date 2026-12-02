@@ -25,6 +25,10 @@ export type Settings = {
   notifications: boolean
   /** carry progress to other profiles through Chrome sync; opt-in only */
   sync: boolean
+  /** the player's own Nightscout site, empty while the feed is not used */
+  nightscoutUrl: string
+  /** Nightscout API secret, kept only on this device; empty if public */
+  nightscoutToken: string
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -36,6 +40,8 @@ export const DEFAULT_SETTINGS: Settings = {
   demoSpeed: 60,
   notifications: false,
   sync: false,
+  nightscoutUrl: '',
+  nightscoutToken: '',
 }
 
 export type MonsterKind = 'slime' | 'bat' | 'wraith' | 'golem' | 'dragon'

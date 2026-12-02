@@ -1,4 +1,5 @@
 import type { AwayMark } from './away'
+import { normalizeNightscoutUrl } from './nightscout'
 import {
   BADGE_LABELS,
   createInitialState,
@@ -48,6 +49,14 @@ export function sanitizeSettings(value: unknown): Settings {
     demoSpeed: clamp(num(record.demoSpeed, DEFAULT_SETTINGS.demoSpeed), 1, 600),
     notifications: record.notifications === true,
     sync: record.sync === true,
+    nightscoutUrl:
+      normalizeNightscoutUrl(
+        typeof record.nightscoutUrl === 'string' ? record.nightscoutUrl : '',
+      ) ?? '',
+    nightscoutToken:
+      typeof record.nightscoutToken === 'string'
+        ? record.nightscoutToken.trim().slice(0, 200)
+        : '',
   }
 }
 

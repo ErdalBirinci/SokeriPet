@@ -51,8 +51,12 @@ import {
 } from '../../lib/game/store'
 import type { GameEvent, GlucoseSample, Settings, Unit } from '../../lib/game/types'
 import { DEFAULT_SETTINGS } from '../../lib/game/types'
-import { onStorageChange } from '../../lib/platform'
+import { hasOrigin, onStorageChange, requestOrigin } from '../../lib/platform'
 import { applyI18n, detectLocale, setLocale, t } from '../../lib/i18n'
+import {
+  nightscoutOrigin,
+  normalizeNightscoutUrl,
+} from '../../lib/game/nightscout'
 
 const HERO_X = 58
 const FOE_X = 148
@@ -109,6 +113,10 @@ const targetHighInput = el<HTMLInputElement>('target-high')
 const speedSelect = el<HTMLSelectElement>('demo-speed')
 const notifyInput = el<HTMLInputElement>('notify')
 const syncInput = el<HTMLInputElement>('sync')
+const nightscoutUrlInput = el<HTMLInputElement>('nightscout-url')
+const nightscoutTokenInput = el<HTMLInputElement>('nightscout-token')
+const nightscoutConnect = el<HTMLButtonElement>('nightscout-connect')
+const nightscoutStatus = el<HTMLElement>('nightscout-status')
 const awayEl = el<HTMLElement>('away')
 const awayText = el<HTMLElement>('away-text')
 const awayClose = el<HTMLButtonElement>('away-close')
@@ -571,6 +579,9 @@ function fillSettingsForm(): void {
   speedSelect.value = String(settings.demoSpeed)
   notifyInput.checked = settings.notifications
   syncInput.checked = settings.sync
+  nightscoutUrlInput.value = settings.nightscoutUrl
+  nightscoutTokenInput.value = settings.nightscoutToken
+  void refreshNightscoutStatus()
   formError.hidden = true
 }
 
@@ -598,6 +609,55 @@ function applySettings(next: Settings): void {
   void save()
   updateHud()
 }
+
+/** Says whether the saved site is usable and whether its permission exists. */
+async function refreshNightscoutStatus(): Promise<void> {
+  const origin = nightscoutOrigin(settings.nightscoutUrl)
+  if (!origin) {
+    nightscoutStatus.textContent = t('settings.nightscoutIdle')
+    return
+  }
+  const granted = await hasOrigin(origin)
+  nightscoutStatus.textContent = t(
+    granted ? 'settings.nightscoutGranted' : 'settings.nightscoutDenied',
+  )
+}
+
+// The permission prompt is only allowed from a real click, so connecting is
+// its own button rather than something the save handler does silently.
+nightscoutConnect.addEventListener('click', () => {
+  void (async () => {
+    const url = normalizeNightscoutUrl(nightscoutUrlInput.value)
+    const origin = url ? nightscoutOrigin(url) : null
+    if (!url || !origin) {
+      nightscoutStatus.textContent = t('settings.nightscoutInvalid')
+      return
+    }
+    nightscoutConnect.disabled = true
+    const permission = await requestOrigin(origin)
+    nightscoutConnect.disabled = false
+    if (permission === 'unavailable') {
+      nightscoutStatus.textContent = t('settings.nightscoutUnavailable')
+      return
+    }
+    if (permission !== 'granted') {
+      nightscoutStatus.textContent = t('settings.nightscoutDenied')
+      return
+    }
+    nightscoutUrlInput.value = url
+    // A connected site is a live feed, so the game switches to the bridge.
+    applySettings(
+      sanitizeSettings({
+        ...settings,
+        source: 'bridge',
+        nightscoutUrl: url,
+        nightscoutToken: nightscoutTokenInput.value,
+      }),
+    )
+    fillSettingsForm()
+    nightscoutStatus.textContent = t('settings.nightscoutGranted')
+  })()
+})
 
 settingsToggle.addEventListener('click', () => {
   const open = settingsForm.hidden
@@ -647,6 +707,8 @@ settingsForm.addEventListener('submit', (event) => {
       demoSpeed: Number(data.get('speed')) || settings.demoSpeed,
       notifications: data.get('notify') === 'on',
       sync: data.get('sync') === 'on',
+      nightscoutUrl: String(data.get('nightscoutUrl') ?? ''),
+      nightscoutToken: String(data.get('nightscoutToken') ?? ''),
     }),
   )
   formError.hidden = true

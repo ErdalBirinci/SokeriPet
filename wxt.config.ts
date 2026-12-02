@@ -17,6 +17,9 @@ export default defineConfig({
       128: 'icon/128.png',
     },
     action: { default_title: 'SokeriPet' },
+    // Declared broadly only because the player's Nightscout origin is their
+    // own; the panel requests that one origin and Chrome prompts for it alone.
+    optional_host_permissions: ['http://*/*', 'https://*/*'],
     // Chrome opens the page in its side panel; Firefox has no such API and
     // WXT maps the same entrypoint to `sidebar_action` for it.
     ...(browser === 'firefox'

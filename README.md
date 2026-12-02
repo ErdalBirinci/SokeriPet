@@ -95,9 +95,11 @@ reaches the side panel. It needs a browser that honours `--load-extension`
   after a change to the extension. It finishes with `bun run download:check`
   (also a CI step), which fails if the served archive is not exactly what the
   current build produces.
-- Permissions are only `storage`, `sidePanel` and `alarms` — no host
-  permissions and no network requests, which is what the store's data-usage
-  form should state.
+- Permissions are `storage`, `sidePanel` and `alarms`, plus optional
+  `notifications` and one optional host permission the player grants for their
+  own Nightscout site. Without a connected feed the extension makes no network
+  request; with one it polls that origin only. That is what the store's
+  data-usage form states.
 - `PRIVACY.md` holds the short policy text for the listing; `docs/privacy.html` is the same policy as a self-contained page, and it is the URL the store form uses.
 
 ## The side panel
@@ -129,9 +131,18 @@ cavern. **SokeriExtension** switches to the live bridge.
 
 ## Connecting a CGM feed
 
-SokeriPet never talks to a sensor directly. The worker consumes a small,
-validated contract, so the existing SokeriExtension CGM pipeline can push
-readings in without new host permissions:
+SokeriPet never talks to a sensor directly. There are two ways to feed it: the
+built-in Nightscout poll, and a small validated contract for any other pipeline.
+
+**Nightscout (built in).** Paste your site's address in **Settings → Nightscout**
+(or the archive secret if the site needs one) and press **Connect**. Chrome asks
+for permission for that origin alone — the prompt names your own site — and the
+worker then polls `/api/v1/entries.json?count=2` once a minute, derives the trend
+from the newest two entries and credits the game through the same contract below.
+Nothing is fetched from anywhere else, and clearing the address stops it.
+
+**Any other pipeline.** The worker consumes this contract, so the existing
+SokeriExtension CGM pipeline can push readings in without new host permissions:
 
 1. **Storage key** `sokeri.reading`
 
@@ -166,7 +177,7 @@ value is stored, the worker settles the minutes up to its timestamp with the
 reading that was live during them, so a jump from 110 to 250 mg/dL cannot
 rewrite the time in range that came before the jump.
 
-`docs/BRIDGE.md` collects the ready-made recipes: a Nightscout poller, the
+`docs/BRIDGE.md` collects the details: the Nightscout feed end to end, the
 runtime-message push for an existing pipeline, and a thirty-second console test.
 
 ## Architecture
@@ -205,11 +216,12 @@ The panel also renders in a normal browser tab: `platform.ts` falls back to
 
 ## Permissions and privacy
 
-- `storage`, `sidePanel` and `alarms`; no host permissions, no content scripts,
-  no network requests.
+- `storage`, `sidePanel` and `alarms`; optional `notifications` and one optional
+  host permission for the player's own Nightscout site. No content scripts.
 - Glucose data stays on the device. Nothing is uploaded and nothing is written
-  back to the CGM source. Progress sync is off by default; when you turn it on,
-  only level, badges and totals go to `chrome.storage.sync` — never a reading.
+  back to the CGM source. The Nightscout poll reads your own site and nothing
+  else. Progress sync is off by default; when you turn it on, only level, badges
+  and totals go to `chrome.storage.sync` — never a reading.
 - This is a game, not a medical device or a therapy aid. It does not advise on
   insulin, food or treatment.
 - Firefox builds with `bunx wxt build -b firefox`, but the side panel API is

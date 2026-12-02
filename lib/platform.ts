@@ -86,6 +86,41 @@ export async function setSync(
   }
 }
 
+/** Whether the player already granted the Nightscout origin permission. */
+export async function hasOrigin(origin: string): Promise<boolean> {
+  const ext = api()
+  const permissions = (ext as unknown as {
+    permissions?: { contains?: (value: { origins: string[] }) => Promise<boolean> }
+  })?.permissions
+  if (!permissions?.contains) return false
+  try {
+    return await permissions.contains({ origins: [origin] })
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Asks for the single origin the player typed. Chrome only prompts from a
+ * user gesture, so the panel calls this from a click and nowhere else.
+ */
+export async function requestOrigin(
+  origin: string,
+): Promise<'granted' | 'denied' | 'unavailable'> {
+  const ext = api()
+  const permissions = (ext as unknown as {
+    permissions?: { request?: (value: { origins: string[] }) => Promise<boolean> }
+  })?.permissions
+  if (!permissions?.request) return 'unavailable'
+  try {
+    return (await permissions.request({ origins: [origin] }))
+      ? 'granted'
+      : 'denied'
+  } catch {
+    return 'denied'
+  }
+}
+
 export type StorageListener = (key: string, value: unknown) => void
 
 export function onStorageChange(listener: StorageListener): () => void {

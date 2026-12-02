@@ -67,23 +67,23 @@ The built-in demo feed simulates a seeded glucose curve at 60× speed, so you ca
 see the whole loop in a minute: meals, dips, retreats, bosses and badges.
 
 CONNECT YOUR OWN CGM
-SokeriPet never talks to a sensor. Any extension or script can push readings
-into it — there are no host permissions and no network code:
+SokeriPet never talks to a sensor directly. There are two ways in:
 
-  await chrome.storage.local.set({
-    'sokeri.reading': { value: 112, unit: 'mgdl', at: Date.now() },
-  })
-
-or send { type: 'sokeripet:reading', value: 6.2, unit: 'mmol' } with
-chrome.runtime.sendMessage. Values are converted to mg/dL, clamped to 20–600,
-and impossible payloads are dropped; a reading older than twelve minutes simply
-stops counting.
+• Nightscout — paste your site's address in Settings and press Connect. Chrome
+  asks for permission for that one origin, readings arrive every minute, and
+  nothing else is contacted. It stays off until you do this.
+• Any bridge — push a reading with
+  { type: 'sokeripet:reading', value: 112, unit: 'mgdl' } or write
+  sokeri.reading. Values are converted to mg/dL, impossible ones are dropped,
+  and a reading older than twelve minutes stops counting.
 
 PRIVACY
-• Permissions: storage, sidePanel and alarms. No host permissions, no content
-  scripts, no network requests.
+• Permissions: storage, sidePanel and alarms, plus — only if you switch them on —
+  notifications and one optional host permission for your own Nightscout site.
+  No content scripts, and no request to anywhere you did not enter.
 • Readings and progress stay in chrome.storage.local on your device. Nothing is
-  uploaded, and nothing is written back to the CGM source.
+  uploaded, and nothing is written back to the CGM source. The Nightscout poll
+  only reads your own site.
 • No accounts, no analytics, no ads.
 
 NOT A MEDICAL DEVICE
@@ -139,6 +139,12 @@ being credited while the panel is closed.
 notifications — Sends one desktop notice when the daily goal, a badge, a level
 or an Elder boss is reached, and only after the player turns it on in the
 panel. It never contains a reading or any health advice.
+
+optional host permission — Needed only for the Nightscout feed the player
+connects themselves. The extension declares an optional pattern, but Chrome
+always prompts for the single origin typed in Settings (for example
+https://ns.example.com/*), and nothing is granted until the player presses
+Connect. Without it the extension reads nothing from the web.
 ```
 
 **Are you using remote code?** — No. All code ships in the package; there is no
@@ -152,15 +158,22 @@ Supporting answer if the form asks for detail:
 
 ```
 Glucose readings are written into chrome.storage.local by the user's own CGM
-bridge (or produced by the built-in demo simulator). They are read on the device
-to drive the game and are never transmitted: the extension requests no host
-permissions, makes no network requests and has no analytics or accounts.
+bridge, by the Nightscout site they connect, or by the built-in demo simulator.
+They are read on the device to drive the game and are never transmitted: the
+extension asks for no host permission until the player connects their own
+Nightscout, sends nothing anywhere else, and has no analytics or accounts.
 
 If the player turns progress sync on, only progress (level, XP, floor, badges and
 totals) is written to chrome.storage.sync, which Chrome syncs through that
 player's own account. No reading, streak, history or timestamp is included, the
 setting is off by default, and the developer has no server and no way to read
 it. Nothing is sold, shared with third parties or used for advertising.
+
+With no Nightscout site connected the extension makes no network request at all.
+When one is connected, the worker polls that address only, to read its latest
+entries; the request carries the site address and, if the player entered one, the
+SHA-1 of their API secret. Clearing the address or removing the permission in
+chrome://extensions stops it immediately.
 ```
 
 **Certifications** — all three apply (not sold to third parties, not used for
@@ -177,8 +190,9 @@ https://erdalbirinci.github.io/SokeriPet/privacy.html
 ## Before you press submit
 
 - [ ] `bun run build && bun run zip` and load `.output/chrome-mv3` once by hand.
-- [ ] Confirm the published build talks to no network (DevTools → Network while
-      the panel runs, with progress sync off and on).
+- [ ] Confirm the published build talks to nothing on its own (DevTools →
+      Network with no Nightscout site connected), then that connecting a test
+      Nightscout site is the only request it makes.
 - [ ] Answer the data-usage form "No" and paste the synced-progress detail from
       above so the declaration and the panel's Chrome sync setting agree.
 - [ ] Upload `docs/store/*.png` and paste the copy above.

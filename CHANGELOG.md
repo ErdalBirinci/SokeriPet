@@ -3,6 +3,20 @@
 Every release is built by `bun run release`, which also checks that the ZIP the
 landing page serves is the build this version produces.
 
+## 1.2.0 — 2026-12-02
+
+- **Nightscout, built in**: paste your own site's address in Settings and press
+  Connect. Chrome asks for that one origin, the worker polls it once a minute,
+  and the readings drive the same loop as any other feed. It stays off until you
+  connect it.
+- **Optional host permission only**: an optional `http(s)` pattern is declared,
+  but nothing is granted until the Connect button requests the origin you typed;
+  clearing the address clears the alarm again.
+- The permission status is a live region, so a refused prompt is announced.
+- Docs now state the exception everywhere — README, privacy page, store listing —
+  and `docs/BRIDGE.md` is a how-to for the built-in feed instead of a build
+  patch.
+
 ## 1.1.0 — 2026-12-01
 
 - **The week**: the last seven real days as dots, filled when that day's goal was

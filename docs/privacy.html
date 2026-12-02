@@ -6,7 +6,7 @@
     <title>SokeriPet — privacy policy</title>
     <meta
       name="description"
-      content="SokeriPet's privacy policy: no data collected, no accounts, no analytics, no network requests. Readings and progress stay in chrome.storage.local on your device unless you opt into progress sync."
+      content="SokeriPet's privacy policy: no data collected, no accounts, no analytics, and no network requests unless you connect your own Nightscout. Readings and progress stay in chrome.storage.local on your device."
     />
     <meta name="theme-color" content="#fbf9f4" />
     <meta name="robots" content="index" />
@@ -371,21 +371,37 @@
                 reminder content is sent anywhere.
               </td>
             </tr>
+            <tr>
+              <td>optional host permission</td>
+              <td>
+                Only if you connect a Nightscout site: it lets the extension read
+                that one origin. It is requested from the Connect button, Chrome's
+                prompt names your own site, and nothing is granted before that.
+              </td>
+            </tr>
           </tbody>
         </table>
         <p style="margin-top: 14px">
-          There are no host permissions and no content scripts, so the extension
-          cannot read the pages you visit.
+          There are no host permissions until you grant one for your own
+          Nightscout site, and no content scripts either, so the extension cannot
+          read the pages you visit.
         </p>
       </section>
 
       <section class="card">
         <h2>Network requests</h2>
         <p>
-          The extension makes <strong>no network requests</strong>. If you feed it
-          from Nightscout or another source, that connection is made by the tool
-          you set up (<code>docs/BRIDGE.md</code> in the repository), not by
-          SokeriPet, and only that tool talks to your server.
+          With no feed connected, the extension makes <strong>no network
+          requests</strong>. If you enter your own Nightscout address in Settings
+          and press Connect, the worker polls that site once a minute for its
+          latest entries. Chrome asks for permission for that origin alone, the
+          prompt names your own site, and the request carries only the address
+          and, if you entered one, the SHA-1 of your API secret.
+        </p>
+        <p>
+          Nothing is sent to us or to any third party, no reading is uploaded,
+          and clearing the address (or removing the permission in
+          <code>chrome://extensions</code>) stops the poll immediately.
         </p>
       </section>
 

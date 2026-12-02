@@ -207,6 +207,53 @@
         </fieldset>
 
         <fieldset>
+          <legend data-i18n="settings.nightscout">Nightscout</legend>
+          <label class="field">
+            <span data-i18n="settings.nightscoutUrl">Nightscout URL</span>
+            <input
+              id="nightscout-url"
+              name="nightscoutUrl"
+              type="url"
+              inputmode="url"
+              autocomplete="off"
+              placeholder="https://ns.example.com"
+            />
+          </label>
+          <label class="field">
+            <span data-i18n="settings.nightscoutToken">API secret (optional)</span>
+            <input
+              id="nightscout-token"
+              name="nightscoutToken"
+              type="password"
+              autocomplete="off"
+            />
+          </label>
+          <div class="actions">
+            <button
+              type="button"
+              id="nightscout-connect"
+              class="ghost"
+              data-i18n="settings.nightscoutConnect"
+            >
+              Connect
+            </button>
+          </div>
+          <p
+            id="nightscout-status"
+            class="note"
+            role="status"
+            aria-live="polite"
+            data-i18n="settings.nightscoutIdle"
+          >
+            Not connected.
+          </p>
+          <p class="note" data-i18n="settings.nightscoutNote">
+            Reads your own site once a minute. The permission is requested for
+            that origin alone, and nothing is sent anywhere else.
+          </p>
+        </fieldset>
+
+        <fieldset>
           <legend data-i18n="settings.speed">Demo speed</legend>
           <label class="field">
             <span data-i18n="settings.speedLabel">

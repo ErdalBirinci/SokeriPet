@@ -6,7 +6,7 @@
     <title>SokeriPet — your glucose curve is a dungeon</title>
     <meta
       name="description"
-      content="SokeriPet is a pixel-art idle RPG for Chrome's side panel. Minutes inside your target range charge a knight's shield and strike power; the knight clears a sugar cavern while you get on with your day. Local-only, no accounts, no network requests."
+      content="SokeriPet is a pixel-art idle RPG for Chrome's side panel. Minutes inside your target range charge a knight's shield and strike power; the knight clears a sugar cavern while you get on with your day. Local by default, no accounts, and network only to the Nightscout site you connect."
     />
     <meta name="theme-color" content="#fbf9f4" />
     <meta property="og:type" content="website" />
@@ -103,13 +103,13 @@
             </div>
             <p class="download-meta">
               <!-- release:hero -->
-              v1.1.0 · 42 KB ZIP · unpacked extension, Chrome 116 or newer
+              v1.2.0 · 44 KB ZIP · unpacked extension, Chrome 116 or newer
               <!-- /release:hero -->
             </p>
             <ul class="trust">
               <li>Local by default</li>
               <li>No accounts</li>
-              <li>No network requests</li>
+              <li>Network only to your Nightscout</li>
             </ul>
           </div>
 
@@ -149,11 +149,11 @@
             <span class="fact-label">worker alarm that keeps the fight going</span>
           </div>
           <div class="fact">
-            <span class="fact-num">0</span>
-            <span class="fact-label">network requests, permissions to hosts, trackers</span>
+            <span class="fact-num">1</span>
+            <span class="fact-label">optional host permission — your Nightscout, only if you connect it</span>
           </div>
           <div class="fact">
-            <span class="fact-num">95</span>
+            <span class="fact-num">131</span>
             <span class="fact-label">unit tests on the rules and the clocks</span>
           </div>
         </div>
@@ -305,10 +305,11 @@
               </span>
               <h3>Local by construction</h3>
               <p>
-                Three permissions — <code>storage</code>, <code>sidePanel</code>,
-                <code>alarms</code> — no host permissions, no content scripts, no
-                requests. Readings are stored on the device and never written back
-                to a sensor.
+                <code>storage</code>, <code>sidePanel</code> and <code>alarms</code>,
+                plus optional <code>notifications</code> and one optional host
+                permission you grant yourself for your own Nightscout site. No
+                content scripts. Readings stay on the device until you connect a
+                feed, and are never written back to a sensor.
               </p>
             </article>
           </div>
@@ -482,7 +483,7 @@ while (cursor &lt; now) {
               </a>
               <span class="download-meta">
                 <!-- release:install -->
-                v1.1.0 · 42 KB · Chrome 116+
+                v1.2.0 · 44 KB · Chrome 116+
                 <!-- /release:install -->
               </span>
             </div>

@@ -17,7 +17,7 @@ import {
   parseProgress,
   progressOf,
 } from './sync'
-import type { GameState, Settings } from './types'
+import type { GameState, GlucoseSample, Settings } from './types'
 
 /** Every storage key lives here so the panel, popup and worker cannot drift. */
 export const KEYS = {
@@ -151,6 +151,21 @@ export async function readHealth(): Promise<HealthReport | null> {
     at: record.at,
     message: typeof record.message === 'string' ? record.message : 'unknown error',
   }
+}
+
+/**
+ * Writes a reading from any feed into the contract the worker ingests.
+ * The worker's own storage listener settles the gap and ticks from there, so
+ * a Nightscout poll and a pushed reading take exactly the same path.
+ */
+export async function publishReading(sample: GlucoseSample): Promise<void> {
+  await set({
+    [KEYS.reading]: {
+      value: sample.value,
+      unit: 'mgdl',
+      at: sample.at,
+    },
+  })
 }
 
 export async function readReading(): Promise<CgmReading | null> {

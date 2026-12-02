@@ -4,6 +4,11 @@ import { BRIDGE_MESSAGE } from '../lib/game/bridge'
 import { feedClockNow } from '../lib/game/clock'
 import { formatGlucose, unitLabel, zoneColor } from '../lib/game/glucose'
 import { ingestReading } from '../lib/game/ingest'
+import {
+  nightscoutEntriesUrl,
+  nightscoutHeaders,
+  parseNightscoutEntries,
+} from '../lib/game/nightscout'
 import { noticeFor } from '../lib/game/notify'
 import { createQueue } from '../lib/game/queue'
 import { simulatedSample } from '../lib/game/simulator'
@@ -16,6 +21,7 @@ import {
   readReading,
   readSettings,
   adoptSyncedProgress,
+  publishReading,
   writeGame,
   writeHealth,
   writeReading,
@@ -25,6 +31,9 @@ import type { GameEvent } from '../lib/game/types'
 const TICK_ALARM = 'sokeripet:tick'
 /** Chrome's minimum alarm period; feed messages also wake the loop. */
 const TICK_MINUTES = 0.5
+/** The player's own Nightscout site is polled once a minute while it is set. */
+const POLL_ALARM = 'sokeripet:nightscout'
+const POLL_MINUTES = 1
 
 export default defineBackground(() => {
   // A reading and a tick arrive through different Chrome events, and both write
@@ -149,15 +158,63 @@ export default defineBackground(() => {
     }
   }
 
+  /**
+   * Polls the site the player entered. Only that origin was granted, and the
+   * result is written into the same contract any other feed uses, so the worker
+   * settles the gap and ticks exactly as it does for a pushed reading.
+   */
+  async function pollNightscout(): Promise<void> {
+    try {
+      const settings = await readSettings()
+      const target = nightscoutEntriesUrl(settings.nightscoutUrl)
+      if (!target) return
+      const response = await fetch(target, {
+        headers: await nightscoutHeaders(settings.nightscoutToken),
+        cache: 'no-store',
+      })
+      if (!response.ok) throw new Error(`Nightscout replied ${response.status}`)
+      const sample = parseNightscoutEntries(await response.json(), Date.now())
+      if (!sample) return
+      await publishReading(sample)
+    } catch (error) {
+      // An unreachable site is not a worker failure: the last reading simply
+      // ages out and the knight waits, which is the documented behaviour.
+      console.warn('SokeriPet could not reach Nightscout.', error)
+    }
+  }
+
+  /** Starts or stops the poll alarm to match the saved settings. */
+  async function ensurePoll(): Promise<void> {
+    try {
+      const settings = await readSettings()
+      const wanted = Boolean(nightscoutEntriesUrl(settings.nightscoutUrl))
+      const existing = await browser.alarms.get(POLL_ALARM)
+      if (!wanted) {
+        if (existing) await browser.alarms.clear(POLL_ALARM)
+        return
+      }
+      if (!existing) {
+        browser.alarms.create(POLL_ALARM, { periodInMinutes: POLL_MINUTES })
+      }
+      void pollNightscout()
+    } catch (error) {
+      console.error('SokeriPet could not schedule Nightscout.', error)
+    }
+  }
+
   browser.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name === TICK_ALARM) void tick()
+    if (alarm.name === POLL_ALARM) void pollNightscout()
   })
 
   browser.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return
     if (changes[KEYS.hud]) void updateBadge().catch(() => {})
     if (changes[KEYS.reading]) void ingest(changes[KEYS.reading]?.newValue)
-    if (changes[KEYS.settings]) void tick()
+    if (changes[KEYS.settings]) {
+      void ensurePoll()
+      void tick()
+    }
   })
 
   browser.runtime.onMessage.addListener((message) => {
@@ -168,15 +225,18 @@ export default defineBackground(() => {
 
   browser.runtime.onInstalled.addListener(() => {
     void ensureAlarm()
+    void ensurePoll()
     void tick()
   })
 
   browser.runtime.onStartup.addListener(() => {
     void ensureAlarm()
+    void ensurePoll()
     void tick()
   })
 
   void ensureAlarm()
+  void ensurePoll()
   void updateBadge().catch(() => {})
   void tick()
 })

@@ -55,6 +55,18 @@ const EN: Record<string, string> = {
   'settings.notifyLabel': 'Desktop notice on goals, badges and Elders',
   'settings.notifyNote':
     'Off by default. One notice per milestone, never a reading or a health alert.',
+  'settings.nightscout': 'Nightscout',
+  'settings.nightscoutUrl': 'Nightscout URL',
+  'settings.nightscoutToken': 'API secret (optional)',
+  'settings.nightscoutConnect': 'Connect',
+  'settings.nightscoutIdle': 'Not connected.',
+  'settings.nightscoutGranted': 'Connected — readings arrive every minute.',
+  'settings.nightscoutDenied': 'That site is not allowed, so no reading can arrive.',
+  'settings.nightscoutInvalid': 'Enter the full https:// address of your Nightscout site.',
+  'settings.nightscoutUnavailable':
+    'This browser cannot request site permissions; the bridge contract still works.',
+  'settings.nightscoutNote':
+    'Reads your own site once a minute. The permission is asked for that origin alone, and nothing is sent anywhere else.',
   'settings.sync': 'Chrome sync',
   'settings.syncLabel': 'Carry progress to other profiles',
   'settings.syncNote':
@@ -218,6 +230,18 @@ const TR: Record<string, string> = {
   'settings.notifyLabel': 'Hedef, rozet ve Yaşlılar için masaüstü bildirimi',
   'settings.notifyNote':
     'Varsayılan olarak kapalı. Her eşik için tek bildirim; asla okuma ya da sağlık uyarısı değil.',
+  'settings.nightscout': 'Nightscout',
+  'settings.nightscoutUrl': 'Nightscout adresi',
+  'settings.nightscoutToken': 'API gizli anahtarı (isteğe bağlı)',
+  'settings.nightscoutConnect': 'Bağlan',
+  'settings.nightscoutIdle': 'Bağlı değil.',
+  'settings.nightscoutGranted': 'Bağlandı — okumalar her dakika geliyor.',
+  'settings.nightscoutDenied': 'Bu siteye izin verilmedi, okuma gelemez.',
+  'settings.nightscoutInvalid': 'Nightscout sitenizin https:// ile başlayan tam adresini girin.',
+  'settings.nightscoutUnavailable':
+    'Bu tarayıcı site izni isteyemiyor; köprü sözleşmesi yine çalışır.',
+  'settings.nightscoutNote':
+    'Kendi sitenizi dakikada bir okur. İzin yalnızca o kaynak için istenir ve başka hiçbir yere veri gönderilmez.',
   'settings.sync': 'Chrome senkronu',
   'settings.syncLabel': 'İlerlemeyi diğer profillere taşı',
   'settings.syncNote':

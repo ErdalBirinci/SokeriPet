@@ -1,26 +1,49 @@
 # Connecting a real CGM feed
 
-SokeriPet never talks to a sensor and never makes a network request. It reads a
-small, validated contract from its own extension storage, and anything that can
-write that contract — the demo simulator, a bridge you run, your own test in the
-DevTools console — drives the same game.
+SokeriPet has two ways in. There is a **built-in Nightscout feed** you turn on
+from the panel, and a small **validated contract** any other pipeline can write
+to — a bridge you run, xDrip+, your own script, or the DevTools console.
 
-This page has three recipes:
+> **Data note, for both ways:** readings stay in `chrome.storage.local` on your
+> device and nothing is ever written back to your CGM source. The extension has
+> no host permission until you connect a Nightscout site, and then it has
+> permission for **that origin alone**. There is no server of ours, no analytics
+> and no third party.
 
-1. **Nightscout** — poll your own server and write `sokeri.reading`
-   ([build-time patch](#1-nightscout-poll-your-own-server)).
-2. **xDrip+ / SokeriExtension** — push a reading over the runtime message
-   ([recipe](#2-xdrip--sokeriextension-push-over-the-runtime-message)).
-3. **Test it from the console** — no code at all, useful in thirty seconds
-   ([recipe](#3-test-the-bridge-from-the-console)).
+## 1. Nightscout, built in
 
-> **Data note, for every recipe:** readings stay in `chrome.storage.local` on
-> your device and nothing is ever written back to your CGM source. The build you
-> install from the store makes no network request and asks for no host
-> permissions; the Nightscout patch below adds exactly one host permission — your
-> own server — and nothing else. Recipes 2 and 3 add no permission at all.
+No build, no patch, no helper extension.
 
-## The contract
+1. Open **Settings → Nightscout**.
+2. Paste the full address of your site, for example `https://ns.example.com`.
+3. If your site protects the API, paste the API secret too. It is stored in
+   `chrome.storage.local` on this device and only its SHA-1 is sent, in the
+   `api-secret` header Nightscout expects.
+4. Press **Connect**. Chrome shows a permission prompt **for your site only**
+   ("Read and change your data on ns.example.com"). Grant it.
+5. The feed switches to the bridge, and the panel starts showing your own value.
+
+What happens after that:
+
+| Step | Behaviour |
+| --- | --- |
+| Poll | `sokeripet:nightscout` alarm, once a minute, `GET {site}/api/v1/entries.json?count=2` |
+| Value | Nightscout's `sgv` is already mg/dL, so nothing is converted |
+| Trend | the slope comes from the newest two entries, the same way Nightscout draws it |
+| Filtering | entries outside 20–600 mg/dL, older than an hour, or more than a minute in the future are ignored |
+| Delivery | the reading is written to `sokeri.reading`, so the worker settles the elapsed minutes and ticks exactly as it does for any other feed |
+| Staleness | a site that stops answering simply ages out after twelve minutes; the knight waits, and no progress is lost |
+
+To stop it: clear the address in Settings and save, or remove the site's
+permission in `chrome://extensions`. Either way no further request is made and
+the alarm is cleared.
+
+The extension declares an optional `http(s)` pattern because every Nightscout
+site has a different address. Nothing is granted up front: the permission is
+requested from the Connect button, and Chrome's prompt names the one origin you
+typed.
+
+## 2. The contract, for anything else
 
 Both entry points are free to use and produce the same result.
 
@@ -61,142 +84,19 @@ How a payload becomes a reading (`lib/game/bridge.ts`, `lib/game/ingest.ts`):
 The worker ticks every 30 seconds (`chrome.alarms` minimum is 0.5 minutes) and
 on every new reading, so a feed that writes once a minute is plenty.
 
-### One thing to know before choosing a recipe
-
 Chrome gives every extension its own private `chrome.storage.local`, and
-SokeriPet does not accept messages from other extensions. That means a **separate
-"helper extension" cannot write `sokeri.reading`** — its write lands in its own
-storage and nothing happens. The storage key and the runtime message are only
-reachable from inside the SokeriPet package itself.
+SokeriPet does not accept messages from other extensions. A **separate helper
+extension cannot write `sokeri.reading`** — its write lands in its own storage.
+Use the built-in Nightscout feed to read a site from outside, or send the runtime
+message from your own build of this package.
 
-So the Nightscout recipe below is a small patch to your own build of SokeriPet.
-It is still "no code to write" — you paste one file and flip one line — but it
-does need `bun run build` once. Making it a setting with an optional host
-permission is the natural follow-up; until then, this is the honest shape.
+## 3. xDrip+ / SokeriExtension: push over the runtime message
 
-## 1. Nightscout: poll your own server
-
-Nightscout exposes the last entry of your site at
-`/api/v1/entries.json?count=1`. Reading it from inside SokeriPet means the game
-gets a real reading every minute without any other extension.
-
-### 1a. Add the poller
-
-Create `lib/game/nightscout.ts`:
-
-```ts
-/**
- * Optional Nightscout bridge: reads the last entry from your own site and
- * writes it in SokeriPet's own storage contract.
- *
- * Set NIGHTSCOUT_URL (and, if your site protects the API, API_SECRET) below,
- * add the matching host permission in wxt.config.ts, and call
- * `startNightscoutPolling()` from the background worker.
- */
-import { browser } from 'wxt/browser'
-
-/** Your Nightscout site, without a trailing slash. */
-const NIGHTSCOUT_URL = 'https://ns.example.com'
-/** The API secret from Nightscout, if the site requires one. */
-const API_SECRET = ''
-
-const ALARM = 'sokeripet:nightscout'
-
-async function sha1Hex(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(text))
-  return [...new Uint8Array(digest)]
-    .map((byte) => byte.toString(16).padStart(2, '0'))
-    .join('')
-}
-
-let secretHash: string | null = null
-
-async function poll(): Promise<void> {
-  try {
-    if (API_SECRET && secretHash === null) secretHash = await sha1Hex(API_SECRET)
-    const response = await fetch(`${NIGHTSCOUT_URL}/api/v1/entries.json?count=1`, {
-      // Nightscout expects the SHA-1 of your API secret in this header.
-      headers: secretHash ? { 'api-secret': secretHash } : {},
-      cache: 'no-store',
-    })
-    if (!response.ok) throw new Error(`Nightscout replied ${response.status}`)
-    const entries = (await response.json()) as { sgv?: number; date?: number }[]
-    const entry = Array.isArray(entries) ? entries[0] : undefined
-    const value = Number(entry?.sgv)
-    if (!Number.isFinite(value) || value <= 0) return
-    await browser.storage.local.set({
-      // `date` is the sensor's own timestamp in milliseconds; without it the
-      // worker stamps the reading with "now".
-      'sokeri.reading': { value, unit: 'mgdl', at: Number(entry?.date) || Date.now() },
-    })
-  } catch (error) {
-    // A failed poll is not a game event: the last reading simply ages out.
-    console.warn('SokeriPet Nightscout bridge:', error)
-  }
-}
-
-export function startNightscoutPolling(): void {
-  browser.alarms.create(ALARM, { periodInMinutes: 1 })
-  browser.alarms.onAlarm.addListener((alarm) => {
-    if (alarm.name === ALARM) void poll()
-  })
-  void poll()
-}
-```
-
-`sgv` is Nightscout's mg/dL value, which is exactly the unit the contract
-accepts, so no conversion happens in the bridge.
-
-### 1b. Allow the request
-
-SokeriPet ships with no host permissions, so the build has to declare yours. In
-`wxt.config.ts`, add it to `manifest.permissions`' neighbour:
-
-```ts
-manifest: {
-  // …
-  host_permissions: ['https://ns.example.com/*'],
-},
-```
-
-Use your real site, and keep it as narrow as that.
-
-### 1c. Start it in the worker
-
-In `entrypoints/background.ts`:
-
-```ts
-import { startNightscoutPolling } from '../lib/game/nightscout'
-
-export default defineBackground(() => {
-  // …existing setup…
-  startNightscoutPolling()
-})
-```
-
-Then build and reload:
-
-```sh
-bun run build   # .output/chrome-mv3
-```
-
-Open `chrome://extensions`, press Reload on SokeriPet, and set **Settings → Glucose
-feed → SokeriExtension** so the game reads the bridge instead of the simulator.
-Within a minute the panel's reading should match your Nightscout site, and the
-toolbar badge should follow it.
-
-Reloading the unpacked build reinstalls the extension, so the declared host
-permission is granted without a reinstatement prompt. If Chrome refuses, check
-that the URL in `host_permissions` is the exact origin your `fetch` uses.
-
-## 2. xDrip+ / SokeriExtension: push over the runtime message
-
-If your existing CGM pipeline lives inside the same SokeriPet package (the
-`SokeriExtension` feed), push each new reading over the runtime message. This is
-the cheapest bridge: no polling, no host permission, no extra fetch.
+If your CGM pipeline lives inside the same SokeriPet package, push each new
+reading instead of polling. This is the cheapest bridge: no polling, no host
+permission, no fetch.
 
 ```js
-// Runs inside the SokeriPet extension (background worker or side panel).
 async function pushReading(sgv, at) {
   await chrome.runtime.sendMessage({
     type: 'sokeripet:reading',
@@ -217,13 +117,10 @@ Worth knowing:
   reading that was live, which is what keeps time in range honest around a jump.
 - One message per reading is enough. Duplicate values are harmless, but each
   message costs a storage write.
-- A message from a *different* extension does not arrive: SokeriPet does not
-  declare `externally_connectable`, and its `onMessage` listener only serves its
-  own package. Recipe 1 is the shape to use from outside.
 - Readings older than 12 minutes stop counting, so a stalled pipeline shows as a
   waiting knight, never as invented progress.
 
-## 3. Test the bridge from the console
+## 4. Test from the console
 
 The fastest way to prove the contract works — no code, no server:
 
@@ -258,8 +155,9 @@ previous reading ages out after twelve minutes.
 | Symptom | Likely cause |
 | --- | --- |
 | Chip stays `waiting for cgm` | The feed is set to **Demo**, not **SokeriExtension**; or the value was dropped as impossible. |
+| Nightscout shows nothing | The address is missing or not `https://`, permission was denied, or the site needs an API secret. Press **Connect** again and check the status line under the field. |
+| Nightscout worked, then stopped | The site stopped answering, so the last reading aged out after twelve minutes; or the permission was removed in `chrome://extensions`. |
 | Reading appears, then freezes | No new reading for 12 minutes — the knight waits by design. |
-| Nightscout build shows nothing | Wrong origin in `host_permissions`, wrong `NIGHTSCOUT_URL`, or the site needs an API secret (set `API_SECRET`; the code hashes it for you). |
 | Everything works but no progress | The reading is outside your target range in Settings; out-of-range is safe, not broken. |
 
 SokeriPet is a game and not a medical device: it does not alert you about your
