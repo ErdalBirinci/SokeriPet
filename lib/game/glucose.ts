@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import type { HeroMode, Unit, Zone } from './types'
 
 export const MINUTE_MS = 60_000
@@ -17,7 +18,7 @@ export function fromMgdl(valueMgdl: number, unit: Unit): number {
 }
 
 export function unitLabel(unit: Unit): string {
-  return unit === 'mmol' ? 'mmol/L' : 'mg/dL'
+  return t(unit === 'mmol' ? 'unit.mmol' : 'unit.mgdl')
 }
 
 export function formatGlucose(valueMgdl: number, unit: Unit): string {
@@ -66,8 +67,6 @@ export function clampSlope(slope: number): number {
 }
 
 export function modeLabel(mode: HeroMode): string {
-  if (mode === 'hyper') return 'Hyper Warrior'
-  if (mode === 'hypo') return 'Hypo Sleep'
-  return 'Focus'
+  return t(`mode.${mode}`)
 }
 

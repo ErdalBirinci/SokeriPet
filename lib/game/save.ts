@@ -46,6 +46,8 @@ export function sanitizeSettings(value: unknown): Settings {
     targetHigh: Math.round(high),
     demoSeed: Math.round(clamp(num(record.demoSeed, DEFAULT_SETTINGS.demoSeed), 1, 9999)),
     demoSpeed: clamp(num(record.demoSpeed, DEFAULT_SETTINGS.demoSpeed), 1, 600),
+    notifications: record.notifications === true,
+    sync: record.sync === true,
   }
 }
 
@@ -147,8 +149,21 @@ export function parseGameState(value: unknown, now = 0): GameState | null {
     daily: {
       day: Math.round(num(daily.day, base.daily.day)),
       inRangeMs: clamp(num(daily.inRangeMs, 0), 0, 24 * 60 * 60_000),
+      observedMs: clamp(num(daily.observedMs, 0), 0, 24 * 60 * 60_000),
       rewarded: daily.rewarded === true,
     },
+    week: Array.isArray(record.week)
+      ? record.week
+          .filter((entry): entry is Record<string, unknown> =>
+            Boolean(entry) && typeof entry === 'object',
+          )
+          .map((entry) => ({
+            day: Math.round(num(entry.day, 0)),
+            inRangeMs: clamp(num(entry.inRangeMs, 0), 0, 24 * 60 * 60_000),
+            observedMs: clamp(num(entry.observedMs, 0), 0, 24 * 60 * 60_000),
+          }))
+          .slice(-7)
+      : [],
     hour: {
       bucket: Math.round(num(hour.bucket, base.hour.bucket)),
       inRangeMs: clamp(num(hour.inRangeMs, 0), 0, 60 * 60_000),

@@ -21,6 +21,10 @@ export type Settings = {
   demoSeed: number
   /** how many game minutes pass per real second in demo mode */
   demoSpeed: number
+  /** desktop notices for goals and badges; off unless the player opts in */
+  notifications: boolean
+  /** carry progress to other profiles through Chrome sync; opt-in only */
+  sync: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -30,6 +34,8 @@ export const DEFAULT_SETTINGS: Settings = {
   targetHigh: 180,
   demoSeed: 7,
   demoSpeed: 60,
+  notifications: false,
+  sync: false,
 }
 
 export type MonsterKind = 'slime' | 'bat' | 'wraith' | 'golem' | 'dragon'
@@ -40,6 +46,14 @@ export type MonsterState = {
   kind: MonsterKind
   hp: number
   maxHp: number
+}
+
+/** One finished real day of play, in the order the panel credits time. */
+export type DayRecord = {
+  /** UTC day index, the same key `daily.day` uses. */
+  day: number
+  inRangeMs: number
+  observedMs: number
 }
 
 export type Totals = {
@@ -83,7 +97,9 @@ export type GameState = {
   lastMonsterHitAt: number
   updatedAt: number
   /** today's in-range time toward the daily goal, keyed by UTC day */
-  daily: { day: number; inRangeMs: number; rewarded: boolean }
+  daily: { day: number; inRangeMs: number; observedMs: number; rewarded: boolean }
+  /** the last seven finished days, newest last, for the week recap */
+  week: DayRecord[]
   /** running totals for the current hour, rolled into `history` */
   hour: { bucket: number; inRangeMs: number; observedMs: number }
   /** time-in-range percentage for each of the last 24 hours */

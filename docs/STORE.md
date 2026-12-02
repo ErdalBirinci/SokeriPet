@@ -103,6 +103,7 @@ Upload in this order; all files sit in `docs/store/`.
 | `screenshot-2.png` | 1280×800 | Elder bosses on every fifth floor |
 | `screenshot-3.png` | 1280×800 | Daily goal on the real day, 24 h of history |
 | `promo-440x280.png` | 440×280 | Small promo tile |
+| `marquee-1400x560.png` | 1400×560 | Marquee banner for the top of the listing |
 
 Store rules the artwork already follows: 1280×800 PNG, no rounded corners or
 added padding from the store, and every screenshot shows the real UI (captured
@@ -132,6 +133,10 @@ other surface.
 
 alarms — Wakes the service worker every 30 seconds so in-range minutes keep
 being credited while the panel is closed.
+
+notifications — Sends one desktop notice when the daily goal, a badge, a level
+or an Elder boss is reached, and only after the player turns it on in the
+panel. It never contains a reading or any health advice.
 ```
 
 **Are you using remote code?** — No. All code ships in the package; there is no
@@ -154,7 +159,7 @@ unrelated purposes, not used to determine creditworthiness or lending).
 **Privacy policy URL**
 
 ```
-https://github.com/ErdalBirinci/SokeriPet/blob/master/PRIVACY.md
+https://erdalbirinci.github.io/SokeriPet/privacy.html
 ```
 
 ---

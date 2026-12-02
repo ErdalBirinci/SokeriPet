@@ -52,6 +52,40 @@ export async function set(values: Record<string, unknown>): Promise<void> {
   }
 }
 
+/**
+ * The synced area, used only for progress: readings never leave the device.
+ * Profiles with sync turned off simply get `undefined` / `false`.
+ */
+export async function getSync(key: string): Promise<unknown> {
+  const ext = api()
+  const sync = (ext as unknown as {
+    storage?: { sync?: { get(key: string): Promise<Record<string, unknown>> } }
+  })?.storage?.sync
+  if (!sync) return undefined
+  try {
+    return (await sync.get(key))[key]
+  } catch {
+    return undefined
+  }
+}
+
+export async function setSync(
+  values: Record<string, unknown>,
+): Promise<boolean> {
+  const ext = api()
+  const sync = (ext as unknown as {
+    storage?: { sync?: { set(values: Record<string, unknown>): Promise<void> } }
+  })?.storage?.sync
+  if (!sync) return false
+  try {
+    await sync.set(values)
+    return true
+  } catch {
+    // Over quota or sync turned off: local progress stays authoritative.
+    return false
+  }
+}
+
 export type StorageListener = (key: string, value: unknown) => void
 
 export function onStorageChange(listener: StorageListener): () => void {
@@ -84,6 +118,18 @@ export async function openPanel(): Promise<'panel' | 'tab' | 'none'> {
         await sidePanel.open({ windowId: win.id })
         return 'panel'
       }
+    } catch {
+      // Fall through to opening the panel as a tab.
+    }
+  }
+  // Firefox has no `sidePanel`; its sidebar opens the same page.
+  const sidebar = (
+    ext as unknown as { sidebarAction?: { open?: () => Promise<void> } }
+  ).sidebarAction
+  if (sidebar?.open) {
+    try {
+      await sidebar.open()
+      return 'panel'
     } catch {
       // Fall through to opening the panel as a tab.
     }

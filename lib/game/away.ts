@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { MINUTE_MS } from './glucose'
 import type { GameState } from './types'
 
@@ -69,16 +70,25 @@ export function awaySummary(
   if (inRange >= MINUTE_MS) {
     const span = formatSpan(inRange)
     parts.push(
-      options.minutesPerMinute > 1
-        ? `${span} in range (cavern time)`
-        : `${span} in range`,
+      t(
+        options.minutesPerMinute > 1
+          ? 'away.inRangeCavern'
+          : 'away.inRange',
+        { span },
+      ),
     )
   }
   const skipped = options.skippedMs ?? 0
-  if (skipped >= MINUTE_MS) parts.push(`${formatSpan(skipped)} skipped`)
-  if (slain > 0) parts.push(slain === 1 ? '1 foe slain' : `${slain} foes slain`)
-  if (levels > 0) parts.push(`level ${mark.level} → ${state.level}`)
-  if (parts.length === 1) parts.push('the knight rested')
+  if (skipped >= MINUTE_MS) {
+    parts.push(t('away.skipped', { span: formatSpan(skipped) }))
+  }
+  if (slain > 0) {
+    parts.push(slain === 1 ? t('away.slainOne') : t('away.slainMany', { count: slain }))
+  }
+  if (levels > 0) {
+    parts.push(t('away.levels', { from: mark.level, to: state.level }))
+  }
+  if (parts.length === 1) parts.push(t('away.rested'))
 
-  return `While you were away · ${parts.join(' · ')}`
+  return t('away.summary', { parts: parts.join(' · ') })
 }

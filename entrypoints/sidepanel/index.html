@@ -12,7 +12,7 @@
           <span class="mark" aria-hidden="true">◈</span>
           <span class="brand-text">
             <strong>SokeriPet</strong>
-            <small>Sugar Cavern</small>
+            <small data-i18n="app.tagline">Sugar Cavern</small>
           </span>
         </div>
         <div class="top-actions">
@@ -37,6 +37,7 @@
           height="132"
           role="img"
           aria-label="Pixel-art cave where your knight battles a sugar monster"
+          data-i18n-aria="canvas.label"
         ></canvas>
         <div class="stage-tags">
           <span id="floor-tag">floor 1</span>
@@ -62,7 +63,7 @@
         </div>
         <div class="range-labels">
           <span id="range-low">70</span>
-          <span class="muted">target range</span>
+          <span class="muted" data-i18n="goal.range">target range</span>
           <span id="range-high">180</span>
         </div>
       </section>
@@ -70,13 +71,15 @@
       <section class="card meters">
         <div class="meter">
           <div class="meter-head">
-            <span>Shield</span><b id="shield-label">0 / 0</b>
+            <span data-i18n="meter.shield">Shield</span
+            ><b id="shield-label">0 / 0</b>
           </div>
           <div class="track"><i id="shield-fill" class="fill shield"></i></div>
         </div>
         <div class="meter">
           <div class="meter-head">
-            <span>Strike power</span><b id="power-label">0%</b>
+            <span data-i18n="meter.power">Strike power</span
+            ><b id="power-label">0%</b>
           </div>
           <div class="track"><i id="power-fill" class="fill power"></i></div>
         </div>
@@ -85,23 +88,33 @@
 
       <section class="card foe">
         <div class="foe-head">
-          <span class="foe-label">Foe</span>
+          <span class="foe-label" data-i18n="foe.label">Foe</span>
           <span id="foe-name">Gumdrop Slime</span>
           <span id="foe-state" class="chip tiny">fighting</span>
+          <span id="foe-trait" class="chip tiny" hidden></span>
         </div>
         <div class="track hp"><i id="foe-fill" class="fill hp"></i></div>
       </section>
 
       <section class="stats" aria-label="Progress">
-        <div class="stat"><span>streak</span><b id="stat-streak">0 min</b></div>
-        <div class="stat"><span>best</span><b id="stat-best">0 min</b></div>
-        <div class="stat"><span>slain</span><b id="stat-slain">0</b></div>
-        <div class="stat"><span>in range</span><b id="stat-tir">0%</b></div>
+        <div class="stat">
+          <span data-i18n="stat.streak">streak</span
+          ><b id="stat-streak">0 min</b>
+        </div>
+        <div class="stat">
+          <span data-i18n="stat.best">best</span><b id="stat-best">0 min</b>
+        </div>
+        <div class="stat">
+          <span data-i18n="stat.slain">slain</span><b id="stat-slain">0</b>
+        </div>
+        <div class="stat">
+          <span data-i18n="stat.tir">in range</span><b id="stat-tir">0%</b>
+        </div>
       </section>
 
       <section class="card goal" aria-label="Daily goal">
         <div class="goal-head">
-          <span>Today's goal</span>
+          <span data-i18n="goal.title">Today's goal</span>
           <b id="goal-label">0 / 120 min in range</b>
         </div>
         <div class="track"><i id="goal-fill" class="fill goal"></i></div>
@@ -110,6 +123,20 @@
           id="history"
           class="history"
           aria-label="Time in range for each of the last 24 hours"
+          data-i18n-aria="goal.history"
+        ></div>
+      </section>
+
+      <section class="card week" aria-label="Last seven days">
+        <div class="week-head">
+          <span data-i18n="week.title">Last 7 days</span>
+          <b id="week-recap" data-i18n="week.empty">no finished days yet</b>
+        </div>
+        <div
+          id="week-days"
+          class="week-days"
+          aria-label="Days played, oldest first, filled when the daily goal was met"
+          data-i18n-aria="goal.days"
         ></div>
       </section>
 
@@ -126,33 +153,33 @@
       </section>
 
       <section class="card log">
-        <h2>Battle log</h2>
-        <ul id="log"></ul>
+        <h2 data-i18n="log.title">Battle log</h2>
+        <ul id="log" role="log" aria-live="polite" aria-relevant="additions"></ul>
       </section>
 
       <form id="settings" class="card settings" hidden>
-        <h2>Settings</h2>
+        <h2 data-i18n="settings.title">Settings</h2>
 
         <fieldset>
-          <legend>Glucose feed</legend>
+          <legend data-i18n="settings.feed">Glucose feed</legend>
           <div class="seg">
             <label>
               <input type="radio" name="source" value="demo" />
-              <span>Demo feed</span>
+              <span data-i18n="settings.demo">Demo feed</span>
             </label>
             <label>
               <input type="radio" name="source" value="bridge" />
-              <span>SokeriExtension</span>
+              <span data-i18n="settings.bridge">SokeriExtension</span>
             </label>
           </div>
-          <p class="note">
-            The bridge listens for readings on <code>sokeri.reading</code> and
-            on runtime messages of type <code>sokeripet:reading</code>.
+          <p class="note" data-i18n="settings.feedNote">
+            The bridge listens for readings on sokeri.reading and on runtime
+            messages of type sokeripet:reading.
           </p>
         </fieldset>
 
         <fieldset>
-          <legend>Units</legend>
+          <legend data-i18n="settings.units">Units</legend>
           <div class="seg">
             <label>
               <input type="radio" name="unit" value="mgdl" />
@@ -166,41 +193,81 @@
         </fieldset>
 
         <fieldset>
-          <legend>Target range</legend>
+          <legend data-i18n="settings.range">Target range</legend>
           <div class="pair">
             <label class="field">
-              <span>Low</span>
+              <span data-i18n="settings.low">Low</span>
               <input id="target-low" name="low" type="number" step="1" required />
             </label>
             <label class="field">
-              <span>High</span>
+              <span data-i18n="settings.high">High</span>
               <input id="target-high" name="high" type="number" step="1" required />
             </label>
           </div>
         </fieldset>
 
         <fieldset>
-          <legend>Demo speed</legend>
+          <legend data-i18n="settings.speed">Demo speed</legend>
           <label class="field">
-            <span>Game minutes per real minute</span>
+            <span data-i18n="settings.speedLabel">
+              Game minutes per real minute
+            </span>
             <select id="demo-speed" name="speed">
-              <option value="1">1× (real time)</option>
-              <option value="60">60× (fast)</option>
+              <option value="1" data-i18n="settings.speedReal">
+                1× (real time)
+              </option>
+              <option value="60" data-i18n="settings.speedFast">
+                60× (fast)
+              </option>
               <option value="120">120×</option>
-              <option value="240">240× (turbo)</option>
+              <option value="240" data-i18n="settings.speedTurbo">
+                240× (turbo)
+              </option>
             </select>
           </label>
+        </fieldset>
+
+        <fieldset>
+          <legend data-i18n="settings.notify">Notifications</legend>
+          <label class="check">
+            <input id="notify" name="notify" type="checkbox" />
+            <span data-i18n="settings.notifyLabel">
+              Desktop notice on goals, badges and Elders
+            </span>
+          </label>
+          <p class="note" data-i18n="settings.notifyNote">
+            Off by default. One notice per milestone, never a reading or a
+            health alert.
+          </p>
+        </fieldset>
+
+        <fieldset>
+          <legend data-i18n="settings.sync">Chrome sync</legend>
+          <label class="check">
+            <input id="sync" name="sync" type="checkbox" />
+            <span data-i18n="settings.syncLabel">
+              Carry progress to other profiles
+            </span>
+          </label>
+          <p class="note" data-i18n="settings.syncNote">
+            Off by default. Only level, badges and totals are synced through
+            your own Chrome account; readings never leave this device.
+          </p>
         </fieldset>
 
         <p id="form-error" class="error" role="alert" hidden></p>
 
         <div class="actions">
-          <button type="submit" class="primary">Save settings</button>
-          <button type="button" id="reset" class="ghost">Reset pet</button>
+          <button type="submit" class="primary" data-i18n="settings.save">
+            Save settings
+          </button>
+          <button type="button" id="reset" class="ghost" data-i18n="settings.reset">
+            Reset pet
+          </button>
         </div>
       </form>
 
-      <p class="footnote">
+      <p class="footnote" data-i18n="footnote">
         Not medical advice. SokeriPet only reads the feed you connect and never
         writes to it.
       </p>

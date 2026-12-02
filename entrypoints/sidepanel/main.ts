@@ -10,10 +10,16 @@ import { parseCgmReading, type CgmReading } from '../../lib/game/bridge'
 
 import {
   BADGE_LABELS,
+  BOSS_TRAIT_LABELS,
   DAILY_GOAL_MS,
+  DAY_MS,
   POWER_MAX,
   POWER_PER_MINUTE,
+  WEEK_DAYS,
+  bossTrait,
   createInitialState,
+  dayTir,
+  weekRecap,
   xpForNext,
 } from '../../lib/game/engine'
 import {
@@ -30,6 +36,7 @@ import { openSession } from '../../lib/game/session'
 import { simulatedSample } from '../../lib/game/simulator'
 import {
   KEYS,
+  adoptSyncedProgress,
   claimPanel,
   readAwayMark,
   readFeed,
@@ -45,6 +52,7 @@ import {
 import type { GameEvent, GlucoseSample, Settings, Unit } from '../../lib/game/types'
 import { DEFAULT_SETTINGS } from '../../lib/game/types'
 import { onStorageChange } from '../../lib/platform'
+import { applyI18n, detectLocale, setLocale, t } from '../../lib/i18n'
 
 const HERO_X = 58
 const FOE_X = 148
@@ -77,6 +85,9 @@ const hintEl = el<HTMLElement>('hint')
 const foeName = el<HTMLElement>('foe-name')
 const foeFill = el<HTMLElement>('foe-fill')
 const foeState = el<HTMLElement>('foe-state')
+const foeTrait = el<HTMLElement>('foe-trait')
+const weekRecapLabel = el<HTMLElement>('week-recap')
+const weekDays = el<HTMLElement>('week-days')
 const statStreak = el<HTMLElement>('stat-streak')
 const statBest = el<HTMLElement>('stat-best')
 const statSlain = el<HTMLElement>('stat-slain')
@@ -96,6 +107,8 @@ const resetButton = el<HTMLButtonElement>('reset')
 const targetLowInput = el<HTMLInputElement>('target-low')
 const targetHighInput = el<HTMLInputElement>('target-high')
 const speedSelect = el<HTMLSelectElement>('demo-speed')
+const notifyInput = el<HTMLInputElement>('notify')
+const syncInput = el<HTMLInputElement>('sync')
 const awayEl = el<HTMLElement>('away')
 const awayText = el<HTMLElement>('away-text')
 const awayClose = el<HTMLButtonElement>('away-close')
@@ -117,9 +130,13 @@ let lastHudAt = 0
 let lastFrame = 0
 let badgesKey = ''
 let historyKey = ''
+let weekKey = ''
 let lastSaveAt = 0
 let lastSaveKey = ''
 let awayTimer: ReturnType<typeof setTimeout> | undefined
+/** A still arena for prefers-reduced-motion, decided once per page. */
+const calm =
+  globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
 /* ------------------------------------------------------------------ helpers */
 
@@ -130,6 +147,12 @@ function banner(text: string): void {
   bannerTimer = globalThis.setTimeout(() => {
     bannerEl.hidden = true
   }, 3200)
+}
+
+function badgeName(id: string): string {
+  const key = `badge.${id}`
+  const label = t(key)
+  return label === key ? (BADGE_LABELS[id] ?? id) : label
 }
 
 function logLine(text: string): void {
@@ -233,10 +256,10 @@ function updateHud(): void {
 
   connEl.textContent =
     settings.source === 'demo'
-      ? `demo ${settings.demoSpeed}×`
+      ? t('conn.demo', { speed: settings.demoSpeed })
       : game.connection === 'stale'
-        ? 'waiting for cgm'
-        : 'live cgm'
+        ? t('conn.waiting')
+        : t('conn.live')
   connEl.dataset.state = settings.source === 'demo' ? 'demo' : game.connection
 
   const bandLeft =
@@ -268,22 +291,22 @@ function updateHud(): void {
   )
   if (game.connection === 'stale' && settings.source === 'bridge') {
     hintEl.textContent = liveReading
-      ? `No reading for ${formatSpan(Math.max(0, clock - liveReading.at))} — the knight waits; no progress is lost.`
-      : 'Waiting for a CGM reading. The knight is idle — no progress is lost.'
+      ? t('hint.stale', {
+          span: formatSpan(Math.max(0, clock - liveReading.at)),
+        })
+      : t('hint.staleLive')
   } else if (!game.engaged) {
-    hintEl.textContent =
-      'Shield broken, so the knight stepped back. In-range minutes rebuild it — nothing is lost.'
+    hintEl.textContent = t('hint.retreat')
   } else if (game.mode === 'hypo') {
-    hintEl.textContent =
-      'Hypo Sleep: the knight rests and cannot attack. Wake-ups are rewarded, never punished.'
+    hintEl.textContent = t('hint.hypo')
   } else if (game.mode === 'hyper') {
-    hintEl.textContent =
-      'Hyper Warrior: fast but wild — only 40% of strikes land. Steady wins the fight.'
+    hintEl.textContent = t('hint.hyper')
   } else if (game.zone !== 'in-range') {
-    hintEl.textContent =
-      'Outside the target range: no charge, no penalty. Return to focus for a comeback bonus.'
+    hintEl.textContent = t('hint.out')
   } else {
-    hintEl.textContent = `Next strike in ${formatMinutes(minutesToStrike)} · +1 charge for every in-range minute`
+    hintEl.textContent = t('hint.next', {
+      minutes: formatMinutes(minutesToStrike),
+    })
   }
 
   foeName.textContent = game.monster.name
@@ -291,14 +314,29 @@ function updateHud(): void {
     ? (game.monster.hp / game.monster.maxHp) * 100
     : 0
   foeFill.style.width = `${Math.max(0, Math.min(100, hpShare))}%`
-  foeState.textContent = game.engaged ? 'fighting' : 'regrouping'
+  foeState.textContent = game.engaged ? t('foe.fighting') : t('foe.regrouping')
+  // The arena is canvas only, so its label carries the fight for screen
+  // readers and for anyone who cannot see the sprites.
+  arena.setAttribute(
+    'aria-label',
+    `${t('canvas.label')} · ${t('label.level')} ${game.level} · ${game.monster.name} · ${Math.round(Math.max(0, Math.min(100, hpShare)))}%`,
+  )
+  const trait = bossTrait(game.floor)
+  foeTrait.hidden = !trait
+  if (trait) {
+    foeTrait.textContent = t(`trait.${trait}`)
+    foeTrait.dataset.trait = trait
+  }
 
   statStreak.textContent = formatMinutes(game.streakMinutes)
   statBest.textContent = formatMinutes(game.bestStreakMinutes)
   statSlain.textContent = String(game.defeated)
 
   const goalShare = Math.min(100, (game.daily.inRangeMs / DAILY_GOAL_MS) * 100)
-  goalLabel.textContent = `${Math.floor(game.daily.inRangeMs / MINUTE_MS)} / ${DAILY_GOAL_MS / MINUTE_MS} min in range`
+  goalLabel.textContent = t('goal.progress', {
+    done: Math.floor(game.daily.inRangeMs / MINUTE_MS),
+    goal: DAILY_GOAL_MS / MINUTE_MS,
+  })
   goalFill.style.width = `${goalShare}%`
 
   const nextBadges = game.badges.join(',')
@@ -308,7 +346,7 @@ function updateHud(): void {
       ...game.badges.map((id) => {
         const chip = document.createElement('span')
         chip.className = 'badge'
-        chip.textContent = BADGE_LABELS[id] ?? id
+        chip.textContent = badgeName(id)
         return chip
       }),
     )
@@ -321,11 +359,78 @@ function updateHud(): void {
       ...game.history.map((tir) => {
         const bar = document.createElement('i')
         bar.style.height = `${Math.max(6, tir)}%`
-        bar.title = `${tir}% in range`
+        bar.title = `${tir}% ${t('stat.tir')}`
         return bar
       }),
     )
   }
+  const week = weekRecap(game)
+  weekRecapLabel.textContent =
+    week.tir === null || !week.best
+      ? t('week.empty')
+      : t('week.recap', { tir: week.tir, best: dayTir(week.best) ?? 0 })
+
+  const finished = game.week.slice(-(WEEK_DAYS - 1)).map((record) => ({
+    day: record.day as number | null,
+    tir: dayTir(record),
+    done: record.inRangeMs >= DAILY_GOAL_MS,
+    today: false,
+  }))
+  // A new player still sees a seven-day grid, so the calendar never
+  // stretches one day across the whole row.
+  const empty = Array.from(
+    { length: Math.max(0, WEEK_DAYS - 1 - finished.length) },
+    () => ({ day: null, tir: null, done: false, today: false }),
+  )
+  const days = [
+    ...empty,
+    ...finished,
+    {
+      day: game.daily.day,
+      tir:
+        game.daily.observedMs > 0
+          ? Math.round((game.daily.inRangeMs / game.daily.observedMs) * 100)
+          : null,
+      done: game.daily.inRangeMs >= DAILY_GOAL_MS,
+      today: true,
+    },
+  ]
+  const nextWeekKey = days
+    .map((entry) => `${entry.day}:${entry.tir}:${entry.done}`)
+    .join(',')
+  if (nextWeekKey !== weekKey) {
+    weekKey = nextWeekKey
+    weekDays.replaceChildren(
+      ...days.map((entry) => {
+        const dot = document.createElement('span')
+        const empty = entry.day === null
+        dot.className = `week-dot${entry.done ? ' met' : ''}${entry.today ? ' today' : ''}${empty ? ' empty' : ''}`
+        dot.dataset.tir = String(entry.tir ?? -1)
+        const name = empty
+          ? ''
+          : new Date((entry.day as number) * DAY_MS).toLocaleDateString(
+              undefined,
+              { weekday: 'narrow' },
+            )
+        dot.title = empty
+          ? t('week.noReading')
+          : entry.today
+            ? t('week.today', {
+                state:
+                  entry.tir === null
+                    ? t('week.waiting')
+                    : `${entry.tir}% ${t('stat.tir')}`,
+              })
+            : `${t('week.day', {
+                day: name,
+                tir: entry.tir === null ? t('week.noReading') : entry.tir,
+              })}${entry.done ? t('week.goalMet') : ''}`
+        dot.textContent = name
+        return dot
+      }),
+    )
+  }
+
   const observed = game.totals.observedMs
   statTir.textContent =
     observed > 0
@@ -349,55 +454,59 @@ function handleEvents(events: GameEvent[], ts: number): void {
           ts,
         )
         logLine(
-          `${event.crit ? 'Critical' : 'Hit'} — ${event.damage} damage to ${game.monster.name}`,
+          t('log.damage', {
+            kind: t(event.crit ? 'log.critical' : 'log.hit'),
+            damage: event.damage,
+            name: game.monster.name,
+          }),
         )
         break
       case 'miss':
         strikeAt = ts
-        addFloater('MISS', FOE_X, 60, '#ff7aa8', ts)
+        addFloater(t('float.miss'), FOE_X, 60, '#ff7aa8', ts)
         break
       case 'slain':
         hitAt = ts
         addFloater(`+${event.xp}`, FOE_X, 44, '#7ce3c0', ts)
-        logLine(`Slew ${event.name} · +${event.xp} XP`)
+        logLine(t('log.slain', { name: event.name, xp: event.xp }))
         break
       case 'spawn':
-        logLine(`${event.name} blocks the way`)
+        logLine(t('log.spawn', { name: event.name }))
         break
       case 'level':
-        banner(`Level ${event.level}! Max shield grew to ${game.maxShield}.`)
-        logLine(`Level up → ${event.level}`)
+        banner(t('banner.level', { level: event.level, shield: game.maxShield }))
+        logLine(t('log.level', { level: event.level }))
         break
       case 'recovery':
-        banner(`Back in range — comeback bonus +${event.xp} XP`)
+        banner(t('banner.recovery', { xp: event.xp }))
         addFloater(`+${event.xp}`, HERO_X, 52, '#7ce3c0', ts)
-        logLine(`Back in focus · +${event.xp} XP comeback bonus`)
+        logLine(t('log.recovery', { xp: event.xp }))
         break
       case 'mode':
         if (event.mode === 'hyper') {
-          banner('Hyper Warrior — rapid rise. Powerful, but only 40% accurate.')
-          logLine('Hyper Warrior mode')
+          banner(t('banner.hyper'))
+          logLine(t('log.modeHyper'))
         } else if (event.mode === 'hypo') {
-          banner('Hypo Sleep — the knight lies down. Rest is safe.')
-          logLine('Hypo Sleep mode')
+          banner(t('banner.hypo'))
+          logLine(t('log.modeHypo'))
         } else {
-          logLine('Back to Focus')
+          logLine(t('log.modeFocus'))
         }
         break
       case 'retreat':
-        banner('Shield broke — the knight steps back to regroup.')
-        logLine('Shield broke · regrouping (no progress lost)')
+        banner(t('banner.retreat'))
+        logLine(t('log.retreat'))
         break
       case 'engage':
-        logLine('Shield restored · re-engaged')
+        logLine(t('log.engage'))
         break
       case 'goal':
-        banner(`Daily goal met — +${event.xp} XP`)
-        logLine(`Daily goal · +${event.xp} XP`)
+        banner(t('banner.goal', { xp: event.xp }))
+        logLine(t('log.goal', { xp: event.xp }))
         break
       case 'badge':
-        banner(`Badge unlocked: ${BADGE_LABELS[event.id] ?? event.id}`)
-        logLine(`Badge unlocked · ${BADGE_LABELS[event.id] ?? event.id}`)
+        banner(t('banner.badge', { badge: badgeName(event.id) }))
+        logLine(t('log.badge', { badge: badgeName(event.id) }))
         break
       case 'minutes':
         break
@@ -424,7 +533,7 @@ function tick(ts: number): void {
   if (game.shield < shieldBefore) hitAt = ts
 
   handleEvents(result.events, ts)
-  renderer.draw({ state: game, now: ts, floaters, strikeAt, hitAt })
+  renderer.draw({ state: game, now: ts, floaters, strikeAt, hitAt, calm })
 
   if (ts - lastHudAt > 180) {
     updateHud()
@@ -460,6 +569,8 @@ function fillSettingsForm(): void {
   targetLowInput.step = step
   targetHighInput.step = step
   speedSelect.value = String(settings.demoSpeed)
+  notifyInput.checked = settings.notifications
+  syncInput.checked = settings.sync
   formError.hidden = true
 }
 
@@ -509,20 +620,19 @@ settingsForm.addEventListener('submit', (event) => {
   const low = Number(data.get('low'))
   const high = Number(data.get('high'))
   if (!Number.isFinite(low) || !Number.isFinite(high)) {
-    formError.textContent = 'Enter both ends of the target range.'
+    formError.textContent = t('settings.error.range')
     formError.hidden = false
     return
   }
   const lowMgdl = toMgdl(low, unit)
   const highMgdl = toMgdl(high, unit)
   if (highMgdl - lowMgdl < 20) {
-    formError.textContent =
-      'The range needs to be at least 20 mg/dL (1.1 mmol/L) wide.'
+    formError.textContent = t('settings.error.width')
     formError.hidden = false
     return
   }
   if (lowMgdl < 50 || highMgdl > 300) {
-    formError.textContent = 'Keep the range between 50 and 300 mg/dL.'
+    formError.textContent = t('settings.error.bounds')
     formError.hidden = false
     return
   }
@@ -535,42 +645,56 @@ settingsForm.addEventListener('submit', (event) => {
       targetLow: lowMgdl,
       targetHigh: highMgdl,
       demoSpeed: Number(data.get('speed')) || settings.demoSpeed,
+      notifications: data.get('notify') === 'on',
+      sync: data.get('sync') === 'on',
     }),
   )
   formError.hidden = true
   fillSettingsForm()
-  banner('Settings saved.')
+  banner(t('settings.saved'))
 })
 
 resetButton.addEventListener('click', () => {
   if (Date.now() - resetArmed > 4000) {
     resetArmed = Date.now()
-    resetButton.textContent = 'Tap again to reset'
+    resetButton.textContent = t('settings.resetArmed')
     globalThis.setTimeout(() => {
-      resetButton.textContent = 'Reset pet'
+      resetButton.textContent = t('settings.reset')
     }, 4200)
     return
   }
-  resetButton.textContent = 'Reset pet'
+  resetButton.textContent = t('settings.reset')
   resetArmed = 0
   clock = Date.now()
   game = createInitialState(clock)
   liveReading = null
   logList.replaceChildren()
-  logLine('A new knight awakens in the Sugar Cavern.')
+  logLine(t('log.newKnight'))
   void save()
   updateHud()
-  banner('Pet reset. Fresh start.')
+  banner(t('banner.reset'))
 })
 
 /* -------------------------------------------------------------------- boot */
 
 async function boot(): Promise<void> {
+  // The browser's own language decides the panel's copy, before anything paints.
+  setLocale(detectLocale())
+  applyI18n()
   // Claim before reading so the background cannot tick between load and lease.
   await claimPanel()
   settings = await readSettings()
   const mark = await readAwayMark()
   await adoptStoredState()
+  // Progress from another profile can only move the game forward, so it is
+  // adopted once at boot and written back right away.
+  if (settings.sync) {
+    const synced = await adoptSyncedProgress(game)
+    if (synced !== game) {
+      game = synced
+      void writeGame(game, settings)
+    }
+  }
 
   fillSettingsForm()
   updateHud()
@@ -578,18 +702,19 @@ async function boot(): Promise<void> {
 
   const health = await readHealth()
   if (health && Date.now() - health.at < 10 * MINUTE_MS) {
-    banner('The background loop reported a problem; the panel keeps playing.')
-    logLine(`Background problem: ${health.message}`)
+    banner(t('banner.background'))
+    logLine(t('log.background', { message: health.message }))
   }
   // The player has seen this state now, so the next absence starts here.
   void writeAwayMark(game)
 
   logLine(
     game.defeated === 0
-      ? settings.source === 'demo'
-        ? 'Demo feed online. Hold the range to charge the knight.'
-        : 'Waiting for the first reading from the SokeriExtension bridge.'
-      : `Welcome back — level ${game.level}, ${game.defeated} monsters slain.`,
+      ? t(settings.source === 'demo' ? 'log.startDemo' : 'log.startBridge')
+      : t('log.startWelcome', {
+          level: game.level,
+          defeated: game.defeated,
+        }),
   )
 
   onStorageChange((key, value) => {
@@ -641,5 +766,5 @@ async function boot(): Promise<void> {
 
 void boot().catch((error) => {
   console.error('SokeriPet failed to start', error)
-  logLine('Something went wrong while starting. Reopen the panel to retry.')
+  logLine(t('log.startError'))
 })

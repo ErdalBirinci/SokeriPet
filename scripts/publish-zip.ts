@@ -7,14 +7,16 @@
  */
 import { copyFile, mkdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { applyMeta } from './release-meta'
+import { applyMeta, storeHref } from './release-meta'
 
 const repo = join(import.meta.dir, '..')
 const output = join(repo, '.output')
 const name = 'SokeriPet-chrome.zip'
 const pagePath = join(repo, 'docs/index.html')
 
-const { version } = JSON.parse(await readFile(join(repo, 'package.json'), 'utf8'))
+const pkg = JSON.parse(await readFile(join(repo, 'package.json'), 'utf8'))
+const version: string = pkg.version
+const storeUrl: string = pkg.storeUrl ?? ''
 
 const archive = `browser-extension-${version}-chrome.zip`
 const source = join(output, archive)
@@ -33,10 +35,15 @@ await copyFile(source, target)
 const bytes = (await stat(target)).size
 
 const page = await readFile(pagePath, 'utf8')
-const next = applyMeta(page, version, bytes)
+const next = applyMeta(page, { version, bytes, storeUrl })
 if (next !== page) await writeFile(pagePath, next)
 
 console.log(`published docs/download/${name} from ${archive}`)
 console.log(
   `  v${version}, ${Math.round(bytes / 1024)} KB (${bytes} bytes), landing page meta written`,
+)
+console.log(
+  storeHref(storeUrl)
+    ? `  hero links the Chrome Web Store listing (${storeUrl})`
+    : '  hero offers the ZIP download (storeUrl is empty in package.json)',
 )

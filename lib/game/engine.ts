@@ -1,5 +1,6 @@
 import { MINUTE_MS, modeOf, zoneOf } from './glucose'
 import type {
+  DayRecord,
   GameEvent,
   GameState,
   GlucoseSample,
@@ -27,7 +28,10 @@ export const MAX_TICK_MS = 4 * MINUTE_MS
 export const DAILY_GOAL_MS = 120 * MINUTE_MS
 export const DAILY_GOAL_XP = 80
 const HOUR_MS = 60 * MINUTE_MS
-const DAY_MS = 24 * HOUR_MS
+/** A real day of play: the daily goal's promise is keyed to it. */
+export const DAY_MS = 24 * HOUR_MS
+/** How many finished days the panel keeps for the week recap. */
+export const WEEK_DAYS = 7
 
 /** Every fifth floor is a boss: double health, double XP. */
 export function isBossFloor(floor: number): boolean {
@@ -85,6 +89,80 @@ export function monsterFor(floor: number): MonsterState {
   }
 }
 
+/** Boss floors come in three flavours, cycling every fifth floor. */
+export type BossTrait = 'armored' | 'swift' | 'cursed'
+
+export const BOSS_TRAITS: BossTrait[] = ['armored', 'swift', 'cursed']
+
+export const BOSS_TRAIT_LABELS: Record<BossTrait, string> = {
+  armored: 'Armored',
+  swift: 'Swift',
+  cursed: 'Cursed',
+}
+
+/** The trait an Elder carries, or null on an ordinary floor. */
+export function bossTrait(floor: number): BossTrait | null {
+  if (!isBossFloor(floor)) return null
+  const elder = Math.floor(Math.max(1, Math.round(floor)) / 5)
+  return BOSS_TRAITS[(elder - 1) % BOSS_TRAITS.length]!
+}
+
+/** Swift Elders swing faster than the usual cadence. */
+export function monsterCadenceMs(floor: number): number {
+  const cadence = MONSTER_STRIKE_MS
+  return bossTrait(floor) === 'swift'
+    ? Math.round(cadence * (2 / 3))
+    : cadence
+}
+
+/** Armored Elders hit harder; everything else swings at the base rate. */
+export function monsterSwing(floor: number): number {
+  const base = monsterStrike(floor)
+  return bossTrait(floor) === 'armored' ? Math.ceil(base * 1.5) : base
+}
+
+/** Cursed Elders take more from every strike, so they fall faster. */
+export function heroStrike(level: number, floor: number): number {
+  const damage = strikeDamage(level)
+  return bossTrait(floor) === 'cursed' ? damage * 1.25 : damage
+}
+
+/** The five crests the knight earns as it levels up. */
+export function crestFor(level: number): number {
+  return Math.max(0, Math.min(4, Math.floor((Math.round(level) - 1) / 5)))
+}
+
+/** Time in range for one finished day, or null when it was never observed. */
+export function dayTir(record: DayRecord): number | null {
+  if (record.observedMs <= 0) return null
+  return Math.round(Math.min(1, record.inRangeMs / record.observedMs) * 100)
+}
+
+/** The week's average time in range and its best finished day. */
+export function weekRecap(state: GameState): {
+  tir: number | null
+  best: DayRecord | null
+} {
+  const days = state.week.filter((record) => record.observedMs > 0)
+  if (days.length === 0) return { tir: null, best: null }
+  let inRangeMs = 0
+  let observedMs = 0
+  let best = days[0]!
+  for (const record of days) {
+    inRangeMs += record.inRangeMs
+    observedMs += record.observedMs
+    if (
+      (dayTir(record) ?? -1) > (dayTir(best) ?? -1)
+    ) {
+      best = record
+    }
+  }
+  return {
+    tir: observedMs > 0 ? Math.round((inRangeMs / observedMs) * 100) : null,
+    best,
+  }
+}
+
 export function createInitialState(now = 0): GameState {
   const maxShield = maxShieldFor(1)
   return {
@@ -111,7 +189,13 @@ export function createInitialState(now = 0): GameState {
     lastStrikeAt: now,
     lastMonsterHitAt: now,
     updatedAt: now,
-    daily: { day: Math.floor(now / DAY_MS), inRangeMs: 0, rewarded: false },
+    daily: {
+      day: Math.floor(now / DAY_MS),
+      inRangeMs: 0,
+      observedMs: 0,
+      rewarded: false,
+    },
+    week: [],
     hour: { bucket: Math.floor(now / HOUR_MS), inRangeMs: 0, observedMs: 0 },
     history: [],
     badges: [],
@@ -193,7 +277,17 @@ export function step(state: GameState, input: StepInput): StepResult {
   }
   const day = Math.floor((input.wallNow ?? input.now) / DAY_MS)
   if (day !== next.daily.day) {
-    next.daily = { day, inRangeMs: 0, rewarded: false }
+    // Close the finished day into the week before today starts over, so the
+    // recap describes days that actually happened.
+    if (next.daily.observedMs > 0 || next.daily.inRangeMs > 0) {
+      next.week.push({
+        day: next.daily.day,
+        inRangeMs: next.daily.inRangeMs,
+        observedMs: next.daily.observedMs,
+      })
+      while (next.week.length > WEEK_DAYS) next.week.shift()
+    }
+    next.daily = { day, inRangeMs: 0, observedMs: 0, rewarded: false }
   }
 
   const sample = input.sample
@@ -225,6 +319,7 @@ export function step(state: GameState, input: StepInput): StepResult {
   if (fresh) {
     next.totals.observedMs += dt
     next.hour.observedMs += dt
+    next.daily.observedMs += dt
     if (inRange) {
       next.totals.inRangeMs += dt
       next.inRangeCarryMs += dt
@@ -299,16 +394,17 @@ export function step(state: GameState, input: StepInput): StepResult {
       events.push({ kind: 'engage' })
     }
   } else if (fresh && next.mode !== 'hypo') {
-    if (input.now - next.lastMonsterHitAt > MONSTER_STRIKE_MS * 4) {
+    // Elders change the fight: swift ones swing sooner, armored ones hit
+    // harder. Ordinary floors use the base cadence and swing.
+    const cadence = monsterCadenceMs(next.floor)
+    const swing = monsterSwing(next.floor)
+    if (input.now - next.lastMonsterHitAt > cadence * 4) {
       next.lastMonsterHitAt = input.now
     }
     let guard = 0
-    while (
-      input.now - next.lastMonsterHitAt >= MONSTER_STRIKE_MS &&
-      guard++ < 12
-    ) {
-      next.lastMonsterHitAt += MONSTER_STRIKE_MS
-      next.shield = Math.max(0, next.shield - monsterStrike(next.floor))
+    while (input.now - next.lastMonsterHitAt >= cadence && guard++ < 12) {
+      next.lastMonsterHitAt += cadence
+      next.shield = Math.max(0, next.shield - swing)
       if (next.shield === 0) {
         next.engaged = false
         next.combo = 0
@@ -334,7 +430,9 @@ export function step(state: GameState, input: StepInput): StepResult {
       const crit = random() < CRIT_CHANCE
       const comboMultiplier = 1 + Math.min(0.4, next.combo * 0.05)
       const damage = Math.round(
-        strikeDamage(next.level) * (crit ? CRIT_MULTIPLIER : 1) * comboMultiplier,
+        heroStrike(next.level, next.floor) *
+          (crit ? CRIT_MULTIPLIER : 1) *
+          comboMultiplier,
       )
       next.monster.hp = Math.max(0, next.monster.hp - damage)
       next.totals.hits += 1

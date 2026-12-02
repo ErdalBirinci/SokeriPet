@@ -862,3 +862,95 @@ button {
   background: var(--mint);
   opacity: 0.55;
 }
+
+.week-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.week-head b {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  text-align: right;
+}
+
+.week-days {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.week-dot {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.week-dot.met {
+  border-color: rgba(124, 227, 192, 0.5);
+  background: rgba(124, 227, 192, 0.12);
+  color: var(--mint);
+}
+
+.week-dot.today {
+  color: var(--text);
+  outline: 1px dashed var(--line);
+  outline-offset: 2px;
+}
+
+.week-dot[data-tir='-1'] {
+  opacity: 0.55;
+}
+
+.week-dot.empty {
+  border-style: dashed;
+  background: transparent;
+  opacity: 0.4;
+}
+
+#foe-trait[data-trait='armored'] {
+  color: var(--amber);
+}
+
+#foe-trait[data-trait='swift'] {
+  color: var(--sky);
+}
+
+#foe-trait[data-trait='cursed'] {
+  color: var(--violet);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text);
+}
+
+.check input {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--mint);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

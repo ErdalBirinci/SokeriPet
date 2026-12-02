@@ -2,6 +2,7 @@ import './style.css'
 import { formatMinutes } from '../../lib/game/away'
 import { formatGlucose, modeLabel, trendOf, unitLabel } from '../../lib/game/glucose'
 import { readHud, readSettings } from '../../lib/game/store'
+import { applyI18n, detectLocale, setLocale, t } from '../../lib/i18n'
 import { onStorageChange, openPanel } from '../../lib/platform'
 
 const RANGE_MIN = 40
@@ -46,12 +47,12 @@ async function render(): Promise<void> {
     valueEl.textContent = '--'
     unitEl.textContent = unitLabel(settings.unit)
     trendEl.textContent = '→'
-    modeEl.textContent = 'No data'
+    modeEl.textContent = t('popup.noData')
     modeEl.className = 'pill'
-    sourceEl.textContent = 'new'
+    sourceEl.textContent = t('popup.new')
     sourceEl.className = 'chip'
     markerEl.hidden = true
-    foeEl.textContent = 'Open the panel to wake the knight.'
+    foeEl.textContent = t('popup.idle')
     statusEl.textContent = ''
     return
   }
@@ -65,10 +66,10 @@ async function render(): Promise<void> {
   modeEl.className = `pill ${hud.mode}`
 
   sourceEl.textContent = stale
-    ? 'paused'
+    ? t('popup.paused')
     : hud.source === 'demo'
-      ? 'demo'
-      : 'live cgm'
+      ? t('popup.demo')
+      : t('popup.live')
   sourceEl.className = stale ? 'chip stale' : hud.source === 'demo' ? 'chip' : 'chip live'
 
   markerEl.hidden = hud.value === null
@@ -78,13 +79,18 @@ async function render(): Promise<void> {
   streakEl.textContent = formatMinutes(hud.streak)
   slainEl.textContent = String(hud.defeated)
   tirEl.textContent = `${hud.tir}%`
-  foeEl.textContent = `Floor ${hud.floor} · ${hud.monster} · ${hud.monsterHp}% HP`
+  foeEl.textContent = t('popup.foe', {
+    floor: hud.floor,
+    monster: hud.monster,
+    hp: hud.monsterHp,
+  })
   statusEl.textContent = stale
-    ? 'Nothing is arriving from the feed; the knight waits.'
-    : `Target ${formatGlucose(settings.targetLow, hud.unit)}–${formatGlucose(
-        settings.targetHigh,
-        hud.unit,
-      )} ${unitLabel(hud.unit)}`
+    ? t('popup.stale')
+    : t('popup.target', {
+        low: formatGlucose(settings.targetLow, hud.unit),
+        high: formatGlucose(settings.targetHigh, hud.unit),
+        unit: unitLabel(hud.unit),
+      })
 }
 
 openButton.addEventListener('click', () => {
@@ -92,12 +98,12 @@ openButton.addEventListener('click', () => {
     openButton.disabled = true
     const result = await openPanel()
     if (result === 'panel') {
-      statusEl.textContent = 'Opening the SokeriPet side panel…'
+      statusEl.textContent = t('popup.opening')
       window.close()
     } else if (result === 'tab') {
-      statusEl.textContent = 'Opened SokeriPet in a tab.'
+      statusEl.textContent = t('popup.openedTab')
     } else {
-      statusEl.textContent = 'Open the browser side panel from the toolbar.'
+      statusEl.textContent = t('popup.noPanel')
     }
     openButton.disabled = false
   })()
@@ -107,6 +113,9 @@ onStorageChange(() => {
   void render()
 })
 
+setLocale(detectLocale())
+applyI18n()
+
 void render().catch(() => {
-  statusEl.textContent = 'Could not load SokeriPet. Reopen the extension.'
+  statusEl.textContent = t('popup.loadError')
 })

@@ -1,21 +1,37 @@
 import { describe, expect, test } from 'bun:test'
 import {
   BADGE_LABELS,
+  BOSS_TRAIT_LABELS,
+  BOSS_TRAITS,
   DAILY_GOAL_XP,
+  DAY_MS,
   MAX_TICK_MS,
   POWER_MAX,
+  WEEK_DAYS,
+  bossTrait,
   createInitialState,
+  crestFor,
+  dayTir,
+  heroStrike,
   isBossFloor,
+  monsterCadenceMs,
   monsterFor,
   monsterHp,
   monsterStrike,
+  monsterSwing,
   maxShieldFor,
   step,
   strikeDamage,
+  weekRecap,
   xpForNext,
 } from '../lib/game/engine'
 import { DEFAULT_SETTINGS } from '../lib/game/types'
-import type { GameState, GlucoseSample, Settings } from '../lib/game/types'
+import type {
+  DayRecord,
+  GameState,
+  GlucoseSample,
+  Settings,
+} from '../lib/game/types'
 
 const settings: Settings = {
   ...DEFAULT_SETTINGS,
@@ -152,7 +168,12 @@ describe('daily goal and badges', () => {
 
   test('a new day resets the goal', () => {
     const start = ready(0, {
-      daily: { day: 0, inRangeMs: 120 * 60_000, rewarded: true },
+      daily: {
+        day: 0,
+        inRangeMs: 120 * 60_000,
+        observedMs: 180 * 60_000,
+        rewarded: true,
+      },
     })
     const result = step(start, {
       now: DAY + 60_000,
@@ -360,5 +381,121 @@ describe('battle', () => {
     })
     // 3 swings at 30s each, one in-range minute (+12 shield).
     expect(state.shield).toBe(80 + 12 - 3 * monsterStrike(1))
+  })
+})
+
+describe('the week of finished days', () => {
+  test('a finished day rolls into the week before today restarts', () => {
+    const start = ready(0, {
+      daily: {
+        day: 0,
+        inRangeMs: 120 * 60_000,
+        observedMs: 180 * 60_000,
+        rewarded: true,
+      },
+    })
+    const result = step(start, {
+      now: DAY_MS + 60_000,
+      wallNow: DAY_MS + 60_000,
+      sample: reading(110, 0, DAY_MS + 60_000),
+      settings,
+    })
+    expect(result.state.week).toEqual([
+      { day: 0, inRangeMs: 120 * 60_000, observedMs: 180 * 60_000 },
+    ])
+    expect(result.state.daily.day).toBe(1)
+    expect(result.state.daily.inRangeMs).toBe(MAX_TICK_MS)
+    expect(result.state.daily.observedMs).toBe(MAX_TICK_MS)
+  })
+
+  test('the week keeps only the last seven days', () => {
+    const week: DayRecord[] = Array.from({ length: WEEK_DAYS }, (_, day) => ({
+      day,
+      inRangeMs: 60 * 60_000,
+      observedMs: 60 * 60_000,
+    }))
+    const start = ready(6 * DAY_MS, {
+      week,
+      daily: {
+        day: 6,
+        inRangeMs: 60 * 60_000,
+        observedMs: 60 * 60_000,
+        rewarded: false,
+      },
+    })
+    const result = step(start, {
+      now: 7 * DAY_MS + 60_000,
+      wallNow: 7 * DAY_MS + 60_000,
+      sample: reading(110, 0, 7 * DAY_MS + 60_000),
+      settings,
+    })
+    expect(result.state.week).toHaveLength(WEEK_DAYS)
+    expect(result.state.week[0]?.day).toBe(1)
+    expect(result.state.week.at(-1)?.day).toBe(6)
+  })
+
+  test('the recap averages finished days and names the best one', () => {
+    const start = ready(0, {
+      week: [
+        { day: 0, inRangeMs: 60 * 60_000, observedMs: 120 * 60_000 },
+        { day: 1, inRangeMs: 90 * 60_000, observedMs: 100 * 60_000 },
+        { day: 2, inRangeMs: 0, observedMs: 0 },
+      ],
+    })
+    expect(dayTir(start.week[0]!)).toBe(50)
+    expect(dayTir(start.week[1]!)).toBe(90)
+    expect(dayTir(start.week[2]!)).toBeNull()
+
+    const recap = weekRecap(start)
+    expect(recap.tir).toBe(68)
+    expect(recap.best?.day).toBe(1)
+    expect(weekRecap(ready(0))).toEqual({ tir: null, best: null })
+  })
+})
+
+describe('elder traits and crests', () => {
+  test('every fifth floor cycles through the three elder traits', () => {
+    expect(bossTrait(1)).toBeNull()
+    expect(bossTrait(4)).toBeNull()
+    expect(bossTrait(5)).toBe('armored')
+    expect(bossTrait(10)).toBe('swift')
+    expect(bossTrait(15)).toBe('cursed')
+    expect(bossTrait(20)).toBe('armored')
+    expect(BOSS_TRAITS).toEqual(['armored', 'swift', 'cursed'])
+    expect(BOSS_TRAIT_LABELS.swift).toBe('Swift')
+  })
+
+  test('swift elders swing sooner, armored ones hit harder', () => {
+    expect(monsterCadenceMs(10)).toBeLessThan(monsterCadenceMs(15))
+    expect(monsterCadenceMs(1)).toBe(monsterCadenceMs(1))
+    expect(monsterSwing(5)).toBeGreaterThan(monsterStrike(5))
+    expect(monsterSwing(1)).toBe(monsterStrike(1))
+  })
+
+  test('a swift elder really swings three times in seventy seconds', () => {
+    const maxShield = maxShieldFor(50)
+    const start = ready(0, {
+      shield: 600,
+      maxShield,
+      floor: 10,
+      monster: monsterFor(10),
+      engaged: true,
+    })
+    const { state } = step(start, {
+      now: 70_000,
+      sample: reading(110, 0, 70_000),
+      settings,
+    })
+    expect(state.shield).toBe(600 + 12 - 3 * monsterSwing(10))
+  })
+
+  test('cursed elders take more from every strike', () => {
+    expect(heroStrike(1, 15)).toBeGreaterThan(strikeDamage(1))
+    expect(heroStrike(1, 1)).toBe(strikeDamage(1))
+  })
+
+  test('a crest unlocks every five levels', () => {
+    expect([1, 3, 5].map(crestFor)).toEqual([0, 0, 0])
+    expect([6, 11, 16, 21, 40].map(crestFor)).toEqual([1, 2, 3, 4, 4])
   })
 })

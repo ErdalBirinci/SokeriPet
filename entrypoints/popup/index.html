@@ -9,7 +9,10 @@
     <main>
       <header>
         <span class="mark" aria-hidden="true">◈</span>
-        <span class="brand"><strong>SokeriPet</strong><small>Sugar Cavern</small></span>
+        <span class="brand"
+          ><strong>SokeriPet</strong
+          ><small data-i18n="app.tagline">Sugar Cavern</small></span
+        >
         <span id="source" class="chip">demo</span>
       </header>
 
@@ -29,20 +32,32 @@
       </div>
 
       <section class="grid">
-        <div><span>level</span><b id="level">1</b></div>
-        <div><span>streak</span><b id="streak">0 min</b></div>
-        <div><span>slain</span><b id="slain">0</b></div>
-        <div><span>in range</span><b id="tir">0%</b></div>
+        <div>
+          <span data-i18n="label.level">level</span><b id="level">1</b>
+        </div>
+        <div>
+          <span data-i18n="stat.streak">streak</span
+          ><b id="streak">0 min</b>
+        </div>
+        <div>
+          <span data-i18n="stat.slain">slain</span><b id="slain">0</b>
+        </div>
+        <div>
+          <span data-i18n="stat.tir">in range</span><b id="tir">0%</b>
+        </div>
       </section>
 
       <p id="foe" class="foe">Foe: Gumdrop Slime</p>
 
       <button id="open" type="button" class="primary">
-        Open SokeriPet <span aria-hidden="true">▸</span>
+        <span data-i18n="popup.open">Open SokeriPet</span>
+        <span aria-hidden="true">▸</span>
       </button>
       <p id="status" class="status" role="status" aria-live="polite"></p>
 
-      <footer>Your CGM data stays on this device.</footer>
+      <footer data-i18n="popup.footer">
+        Your CGM data stays on this device.
+      </footer>
     </main>
     <script type="module" src="./main.ts"></script>
   </body>

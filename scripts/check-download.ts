@@ -1,16 +1,25 @@
 /**
  * Guards the landing page's download: the archive it serves must be the one this
- * build produces, and the version and size it quotes must describe that archive.
+ * build produces, the version and size it quotes must describe that archive,
+ * and the call to action must match whether the listing exists yet.
  *
  *   bun run build && bun run zip && bun run download:check
  */
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { readMeta, renderMeta, type MetaName } from './release-meta'
+import {
+  readMeta,
+  renderMeta,
+  storeHref,
+  type MetaName,
+  type Release,
+} from './release-meta'
 
 const repo = join(import.meta.dir, '..')
 const publishedPath = join(repo, 'docs/download/SokeriPet-chrome.zip')
-const { version } = JSON.parse(await readFile(join(repo, 'package.json'), 'utf8'))
+const pkg = JSON.parse(await readFile(join(repo, 'package.json'), 'utf8'))
+const version: string = pkg.version
+const storeUrl: string = pkg.storeUrl ?? ''
 const freshPath = join(repo, '.output', `browser-extension-${version}-chrome.zip`)
 
 const failures: string[] = []
@@ -44,15 +53,31 @@ check(
 )
 
 const page = await readFile(join(repo, 'docs/index.html'), 'utf8').catch(() => '')
-for (const name of ['hero', 'install'] as MetaName[]) {
+const release: Release = {
+  version,
+  bytes: published?.length ?? 0,
+  storeUrl,
+}
+check(
+  'Store URL is empty or a real https listing',
+  !storeUrl.trim() || Boolean(storeHref(storeUrl)),
+  storeUrl.trim()
+    ? `package.json storeUrl is ${JSON.stringify(storeUrl)}`
+    : 'empty, so the hero offers the ZIP',
+)
+for (const name of ['hero', 'install', 'cta'] as MetaName[]) {
   const quoted = readMeta(page, name)
   const expected =
-    published && quoted ? renderMeta(name, version, published.length) : null
+    published && quoted ? renderMeta(name, release) : null
   check(
-    `Page ${name} meta is generated from this release`,
+    `Page ${name} block is generated from this release`,
     Boolean(quoted) && quoted === expected,
     quoted
-      ? `"${quoted}"${quoted === expected ? '' : ` should be "${expected}"`}`
+      ? quoted === expected
+        ? name === 'cta'
+          ? quoted
+          : `"${quoted}"`
+        : `"${quoted}" should be "${expected}"`
       : 'the release marker is missing from docs/index.html',
   )
 }

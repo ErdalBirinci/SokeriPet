@@ -1,3 +1,4 @@
+import { crestFor } from './engine'
 import type { GameState, HeroMode, MonsterKind, MonsterState } from './types'
 
 const ARENA_WIDTH = 224
@@ -24,6 +25,8 @@ export type RenderInput = {
   /** wall clock timestamps of the last strike / last hit received */
   strikeAt: number
   hitAt: number
+  /** holds every loop animation still for prefers-reduced-motion */
+  calm?: boolean
 }
 
 const P = {
@@ -48,6 +51,9 @@ const P = {
   cape: '#3b2a6e',
   white: '#ffffff',
 } as const
+
+/** One rim colour per crest tier, earned as the knight levels up. */
+const CRESTS = ['#7ce3c0', '#8fffe0', '#ffd166', '#ff9d4d', '#c9a4ff']
 
 function rect(
   c: Ctx,
@@ -255,6 +261,7 @@ function drawHero(
   mode: HeroMode,
   striking: boolean,
   now: number,
+  level: number,
 ): void {
   if (mode === 'hypo') {
     drawSleepingHero(c, cx, baseY, now)
@@ -293,6 +300,8 @@ function drawHero(
 
   blob(c, cx - 7, y - 22, 15, 14, armor)
   rect(c, cx - 7, y - 11, 14, 2, P.gold)
+  // The crest rim is the cosmetic the level tier unlocks.
+  rect(c, cx - 5, y - 14, 10, 1, CRESTS[crestFor(level)]!)
   rect(c, cx - 2, y - 17, 4, 2, alpha(P.white, 0.35))
 
   rect(c, cx - 2, y - 25, 5, 3, P.skinShade)
@@ -495,18 +504,21 @@ export function createArenaRenderer(canvas: HTMLCanvasElement) {
 
   return {
     draw(input: RenderInput): void {
-      const { state, now, floaters } = input
+      const { state, floaters } = input
+      // A still frame for reduced motion: the timestamps that describe what
+      // just happened stay live, but the idle loops hold still.
+      const now = input.calm ? 0 : input.now
       drawBackdrop(c, now)
 
-      const striking = now - input.strikeAt < 190
-      const flash = Math.max(0, 1 - (now - input.hitAt) / 220)
+      const striking = input.now - input.strikeAt < 190
+      const flash = Math.max(0, 1 - (input.now - input.hitAt) / 220)
       const heroX = state.engaged ? HERO_X : HERO_X - 8
 
       drawMonster(c, MONSTER_X, GROUND, state.monster, now, flash)
-      drawHero(c, heroX, GROUND, state.mode, striking, now)
+      drawHero(c, heroX, GROUND, state.mode, striking, now, state.level)
 
       if (state.engaged && state.mode === 'hyper') {
-        const f = 1 - (now % 900) / 900
+        const f = 1 - (input.now % 900) / 900
         tinyText(
           c,
           '!',
@@ -517,7 +529,7 @@ export function createArenaRenderer(canvas: HTMLCanvasElement) {
       }
 
       drawAtmosphere(c, state, now)
-      drawFloaters(c, floaters, now)
+      drawFloaters(c, floaters, input.now)
     },
   }
 }

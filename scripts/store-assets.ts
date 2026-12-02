@@ -25,6 +25,7 @@ const assets = [
   { scene: 'shot2', file: 'screenshot-2.png', width: 1280, height: 800 },
   { scene: 'shot3', file: 'screenshot-3.png', width: 1280, height: 800 },
   { scene: 'promo', file: 'promo-440x280.png', width: 440, height: 280 },
+  { scene: 'marquee', file: 'marquee-1400x560.png', width: 1400, height: 560 },
 ]
 
 const html = `<!doctype html>
@@ -257,7 +258,7 @@ const html = `<!doctype html>
         const after = headline(ctx, 72, 236, 'Your glucose curve is a dungeon.', 54)
         sub(ctx, 72, after + 34, "Every minute inside your target range charges the knight's shield and strike power.", 560)
         footnote(ctx, 72, 716, 'LOCAL-ONLY · NO ACCOUNTS · NO NETWORK REQUESTS')
-        shotCard(ctx, panel, 752, 76, 456, 657, 18)
+        shotCard(ctx, panel, 852, 26, 356, 748, 18)
       }
 
       async function shot2() {
@@ -269,7 +270,7 @@ const html = `<!doctype html>
         const after = headline(ctx, 72, 236, 'Every fifth floor is an Elder boss.', 54)
         sub(ctx, 72, after + 34, 'Double health, double XP. A broken shield means a retreat and a comeback bonus, never lost progress.', 540)
         footnote(ctx, 72, 716, 'FLOORS · BOSSES · SIX BADGES')
-        shotCard(ctx, panel, 752, 76, 456, 657, 18)
+        shotCard(ctx, panel, 852, 26, 356, 748, 18)
         chip(ctx, 72, 452, 330, 'Elder boss', 'double health, double XP')
       }
 
@@ -282,7 +283,7 @@ const html = `<!doctype html>
         const after = headline(ctx, 72, 236, 'A daily goal you can actually keep.', 54)
         sub(ctx, 72, after + 34, '120 in-range minutes pay once a day, keyed to the wall clock. The last 24 hours sit under the bars.', 540)
         footnote(ctx, 72, 716, 'DAILY GOAL · 24-HOUR HISTORY · NO PENALTIES')
-        shotCard(ctx, panel, 752, 76, 456, 657, 18)
+        shotCard(ctx, panel, 852, 26, 356, 748, 18)
         stat(ctx, 72, 486, '120 min', 'in range to meet the goal')
         stat(ctx, 306, 486, '24 h', 'of history under the bars')
       }
@@ -310,7 +311,41 @@ const html = `<!doctype html>
         ctx.stroke()
       }
 
-      const scenes = { shot1: shot1, shot2: shot2, shot3: shot3, promo: promo }
+      async function marquee() {
+        const ctx = await setup(1400, 560)
+        const panel = await load(PANEL_URL)
+        const arena = await load(ARENA_URL)
+        frame(ctx, 1400, 560, 24, 22)
+        brand(ctx, 60, 46, 34)
+        kicker(ctx, 60, 148, 'CHROME SIDE PANEL · MANIFEST V3')
+        ctx.fillStyle = INK
+        ctx.font = '500 58px Fraunces'
+        ctx.fillText('In range', 60, 222)
+        ctx.fillText('is progress.', 60, 282)
+        sub(ctx, 60, 322, 'Every minute inside your target band charges a pixel-art knight who auto-battles sugar monsters while you get on with your day.', 500)
+        footnote(ctx, 60, 508, 'LOCAL BY DEFAULT · NO ACCOUNTS · NO NETWORK REQUESTS')
+        ctx.save()
+        ctx.beginPath()
+        ctx.roundRect(632, 84, 440, 260, 14)
+        ctx.clip()
+        ctx.drawImage(arena, 632, 84, 440, 260)
+        ctx.restore()
+        ctx.strokeStyle = 'rgba(16,32,26,0.22)'
+        ctx.lineWidth = 1
+        ctx.beginPath()
+        ctx.roundRect(632.5, 84.5, 439, 259, 14)
+        ctx.stroke()
+        footnote(ctx, 632, 390, 'THE SUGAR CAVERN')
+        shotCard(ctx, panel, 1120, 84, 200, 420, 14)
+      }
+
+      const scenes = {
+        shot1: shot1,
+        shot2: shot2,
+        shot3: shot3,
+        promo: promo,
+        marquee: marquee,
+      }
       const draw = scenes[location.hash.slice(1)]
       if (draw) {
         draw().then(function () { document.title = 'ready' }).catch(function (error) { document.title = 'failed: ' + error.message })

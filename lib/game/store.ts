@@ -1,4 +1,4 @@
-import { get, set } from '../platform'
+import { get, getSync, set, setSync } from '../platform'
 import type { AwayMark } from './away'
 import { parseCgmReading, type CgmReading } from './bridge'
 import { leaseIsFresh, type FeedClock } from './clock'
@@ -11,6 +11,12 @@ import {
   sanitizeSettings,
   type HudSnapshot,
 } from './save'
+import {
+  adoptProgress,
+  aheadOf,
+  parseProgress,
+  progressOf,
+} from './sync'
 import type { GameState, Settings } from './types'
 
 /** Every storage key lives here so the panel, popup and worker cannot drift. */
@@ -24,7 +30,12 @@ export const KEYS = {
   panel: 'sokeri.panel',
   away: 'sokeri.away',
   health: 'sokeri.health',
+  progress: 'sokeri.progress',
 } as const
+
+/** Chrome caps sync writes; one a minute is plenty for progress. */
+const SYNC_THROTTLE_MS = 60_000
+let lastSyncAt = 0
 
 /** How long the panel's claim keeps the background from ticking. */
 export const PANEL_LEASE_MS = 20_000
@@ -67,6 +78,39 @@ export async function writeGame(
     [KEYS.hud]: hudFrom(state, settings, wallNow),
     [KEYS.feed]: { at: wallNow, clock: state.updatedAt },
   })
+  // Sync is opt-in: a profile that never turned it on keeps everything in
+  // chrome.storage.local and writes nothing to the synced area.
+  if (settings.sync) await pushProgress(state, wallNow)
+}
+
+/**
+ * Copies progress to the synced area, never a reading or the fight.
+ *
+ * A profile that is further along is never overwritten: the merge on the
+ * other machine adopts the furthest progress and keeps every badge.
+ */
+export async function pushProgress(
+  state: GameState,
+  wallNow = Date.now(),
+): Promise<void> {
+  if (wallNow - lastSyncAt < SYNC_THROTTLE_MS) return
+  lastSyncAt = wallNow
+  const remote = parseProgress(await getSync(KEYS.progress))
+  if (remote && aheadOf(remote, state)) return
+  await setSync({ [KEYS.progress]: progressOf(state, wallNow) })
+}
+
+/**
+ * Adopts progress another profile carried further along, once at boot. Only
+ * progress moves: the reading, the streaks and the clock stay here, and the
+ * fight restarts at the saved floor so no minute is replayed.
+ */
+export async function adoptSyncedProgress(
+  state: GameState,
+): Promise<GameState> {
+  const remote = parseProgress(await getSync(KEYS.progress))
+  if (!remote || !aheadOf(remote, state)) return state
+  return adoptProgress(state, remote)
 }
 
 export async function readAwayMark(): Promise<AwayMark | null> {

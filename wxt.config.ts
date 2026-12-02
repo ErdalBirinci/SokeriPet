@@ -2,11 +2,14 @@ import { defineConfig } from 'wxt'
 
 export default defineConfig({
   manifestVersion: 3,
-  manifest: {
+  manifest: ({ browser }) => ({
     name: 'SokeriPet — live CGM companion RPG',
     description:
       'A pixel-art idle RPG fed by your real-time glucose. Hold the target range, charge the knight, and auto-battle sugar monsters.',
-    permissions: ['storage', 'sidePanel', 'alarms'],
+    permissions:
+      browser === 'firefox'
+        ? ['storage', 'alarms', 'notifications']
+        : ['storage', 'sidePanel', 'alarms', 'notifications'],
     icons: {
       16: 'icon/16.png',
       32: 'icon/32.png',
@@ -14,6 +17,19 @@ export default defineConfig({
       128: 'icon/128.png',
     },
     action: { default_title: 'SokeriPet' },
-    side_panel: { default_path: 'sidepanel.html' },
-  },
+    // Chrome opens the page in its side panel; Firefox has no such API and
+    // WXT maps the same entrypoint to `sidebar_action` for it.
+    ...(browser === 'firefox'
+      ? {
+          browser_specific_settings: {
+            gecko: {
+              id: 'sokeripet@erdalbirinci.github.io',
+              strict_min_version: '128.0',
+              data_collection_permissions: { required: ['none'] },
+            },
+          },
+          side_panel: undefined,
+        }
+      : { side_panel: { default_path: 'sidepanel.html' } }),
+  }),
 })

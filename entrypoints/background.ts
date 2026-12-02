@@ -4,6 +4,7 @@ import { BRIDGE_MESSAGE } from '../lib/game/bridge'
 import { feedClockNow } from '../lib/game/clock'
 import { formatGlucose, unitLabel, zoneColor } from '../lib/game/glucose'
 import { ingestReading } from '../lib/game/ingest'
+import { noticeFor } from '../lib/game/notify'
 import { createQueue } from '../lib/game/queue'
 import { simulatedSample } from '../lib/game/simulator'
 import {
@@ -14,10 +15,12 @@ import {
   readHud,
   readReading,
   readSettings,
+  adoptSyncedProgress,
   writeGame,
   writeHealth,
   writeReading,
 } from '../lib/game/store'
+import type { GameEvent } from '../lib/game/types'
 
 const TICK_ALARM = 'sokeripet:tick'
 /** Chrome's minimum alarm period; feed messages also wake the loop. */
@@ -28,6 +31,27 @@ export default defineBackground(() => {
   // the same state. The queue runs them one at a time, in arrival order, so a
   // slow write can never rewind the other and no minute is credited twice.
   const enqueue = createQueue()
+  /** Progress from another profile is adopted once per worker boot. */
+  let adoptedSync = false
+
+  /**
+   * One desktop notice per milestone, only when the player opted in. It never
+   * carries a reading or advice; a goal, a badge, a level or an Elder falls.
+   */
+  async function notify(events: GameEvent[]): Promise<void> {
+    const notice = noticeFor(events)
+    if (!notice || !browser.notifications?.create) return
+    try {
+      await browser.notifications.create({
+        type: 'basic',
+        iconUrl: browser.runtime.getURL('/icon/128.png'),
+        title: notice.title,
+        message: notice.message,
+      })
+    } catch (error) {
+      console.error('SokeriPet could not show its notice.', error)
+    }
+  }
 
   async function updateBadge(): Promise<void> {
     const hud = await readHud()
@@ -56,14 +80,18 @@ export default defineBackground(() => {
       if (await panelActive()) return
       const wallNow = Date.now()
       const settings = await readSettings()
-      const state = await readGame(wallNow)
+      let state = await readGame(wallNow)
+      if (settings.sync && !adoptedSync) {
+        adoptedSync = true
+        state = await adoptSyncedProgress(state)
+      }
       const reading = settings.source === 'bridge' ? await readReading() : null
       const now =
         settings.source === 'demo'
           ? feedClockNow(await readFeed(), wallNow, settings.demoSpeed)
           : wallNow
 
-      const { state: next } = advance(state, {
+      const { state: next, events } = advance(state, {
         now,
         wallNow,
         settings,
@@ -74,6 +102,7 @@ export default defineBackground(() => {
       })
 
       await writeGame(next, settings, wallNow)
+      if (settings.notifications) await notify(events)
     } catch (error) {
       console.error('SokeriPet could not advance the game.', error)
       void writeHealth(error instanceof Error ? error.message : String(error))

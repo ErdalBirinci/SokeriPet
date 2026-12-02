@@ -98,7 +98,7 @@ reaches the side panel. It needs a browser that honours `--load-extension`
 - Permissions are only `storage`, `sidePanel` and `alarms` — no host
   permissions and no network requests, which is what the store's data-usage
   form should state.
-- `PRIVACY.md` holds the short policy text for the listing.
+- `PRIVACY.md` holds the short policy text for the listing; `docs/privacy.html` is the same policy as a self-contained page, and it is the URL the store form uses.
 
 ## The side panel
 
@@ -111,9 +111,17 @@ reaches the side panel. It needs a browser that honours `--load-extension`
 - **Meters** — shield, strike power and the current foe's HP.
 - **Stats** — in-range streak, best streak, monsters slain, time-in-range
   (accrued by the worker too).
+- **Week** — the last seven days as dots, filled when that day's goal was
+  met, with the week's average time in range and its best day.
+- **Elders** — every fifth boss carries a trait: Armored hits harder, Swift
+  swings sooner, Cursed takes more from every strike. A crest rim unlocks
+  every five levels.
 - **Battle log** — the last 14 events of the session.
-- **Settings** — feed source, units, target range, demo speed and a two-tap
-  reset. Everything is stored on the device.
+- **Settings** — feed source, units, target range, demo speed, optional
+  notices, optional progress sync and a two-tap reset. Everything is stored on
+  the device unless you turn sync on.
+- **Türkçe** — the panel and the popup follow the browser language; every
+  string comes from `lib/i18n.ts`, which falls back to English.
 
 In **Demo feed** the built-in simulator runs a seeded glucose curve with meals
 and activity dips at 60× time, so a minute of real time is one hour in the
@@ -158,6 +166,9 @@ value is stored, the worker settles the minutes up to its timestamp with the
 reading that was live during them, so a jump from 110 to 250 mg/dL cannot
 rewrite the time in range that came before the jump.
 
+`docs/BRIDGE.md` collects the ready-made recipes: a Nightscout poller, the
+runtime-message push for an existing pipeline, and a thirty-second console test.
+
 ## Architecture
 
 ```
@@ -197,7 +208,8 @@ The panel also renders in a normal browser tab: `platform.ts` falls back to
 - `storage`, `sidePanel` and `alarms`; no host permissions, no content scripts,
   no network requests.
 - Glucose data stays on the device. Nothing is uploaded and nothing is written
-  back to the CGM source.
+  back to the CGM source. Progress sync is off by default; when you turn it on,
+  only level, badges and totals go to `chrome.storage.sync` — never a reading.
 - This is a game, not a medical device or a therapy aid. It does not advise on
   insulin, food or treatment.
 - Firefox builds with `bunx wxt build -b firefox`, but the side panel API is

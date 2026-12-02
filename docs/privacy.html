@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SokeriPet — privacy policy</title>
+    <meta
+      name="description"
+      content="SokeriPet's privacy policy: no data collected, no accounts, no analytics, no network requests. Readings and progress stay in chrome.storage.local on your device unless you opt into progress sync."
+    />
+    <meta name="theme-color" content="#fbf9f4" />
+    <meta name="robots" content="index" />
+    <style>
+      :root {
+        --paper: #fbf9f4;
+        --surface: #fffdf9;
+        --ink: #131a16;
+        --ink-2: #4b5a52;
+        --ink-3: #74817a;
+        --line: rgba(19, 26, 22, 0.1);
+        --accent: #12674c;
+        --accent-soft: #dcefe4;
+        --serif: 'Iowan Old Style', 'Palatino Linotype', Georgia, 'Times New Roman', serif;
+        --sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        --mono: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: var(--sans);
+        font-size: 16px;
+        line-height: 1.65;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .shell {
+        width: min(760px, calc(100% - 48px));
+        margin: 0 auto;
+      }
+
+      header {
+        border-bottom: 1px solid var(--line);
+        padding: 28px 0 22px;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--ink);
+        text-decoration: none;
+        font-family: var(--serif);
+        font-size: 20px;
+        letter-spacing: -0.01em;
+      }
+
+      .brand svg {
+        width: 26px;
+        height: 26px;
+        display: block;
+      }
+
+      main {
+        padding: 48px 0 56px;
+      }
+
+      h1,
+      h2 {
+        font-family: var(--serif);
+        font-weight: 500;
+        letter-spacing: -0.015em;
+        line-height: 1.12;
+        margin: 0;
+      }
+
+      h1 {
+        font-size: clamp(32px, 5vw, 44px);
+      }
+
+      h2 {
+        font-size: 21px;
+        margin-bottom: 10px;
+      }
+
+      p {
+        margin: 0 0 14px;
+        color: var(--ink-2);
+      }
+
+      p:last-child {
+        margin-bottom: 0;
+      }
+
+      main a {
+        color: var(--accent);
+        text-decoration-color: rgba(18, 103, 76, 0.4);
+        text-underline-offset: 2px;
+      }
+
+      main a:hover {
+        text-decoration-color: var(--accent);
+      }
+
+      .lede {
+        max-width: 60ch;
+        margin-top: 14px;
+        font-size: 18px;
+        color: var(--ink-2);
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--surface);
+        color: var(--accent);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+
+      .card {
+        margin-top: 22px;
+        padding: 24px 24px 20px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--surface);
+      }
+
+      .card h2 span {
+        color: var(--ink-3);
+        font-family: var(--sans);
+        font-size: 13px;
+        font-weight: 500;
+        letter-spacing: 0.04em;
+        margin-left: 8px;
+      }
+
+      ul {
+        margin: 0;
+        padding-left: 20px;
+        color: var(--ink-2);
+      }
+
+      li + li {
+        margin-top: 6px;
+      }
+
+      strong {
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      code {
+        font-family: var(--mono);
+        font-size: 0.9em;
+        padding: 2px 6px;
+        border-radius: 6px;
+        background: var(--accent-soft);
+        color: var(--accent);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 15px;
+      }
+
+      th,
+      td {
+        padding: 10px 0;
+        text-align: left;
+        vertical-align: top;
+        border-bottom: 1px solid var(--line);
+        color: var(--ink-2);
+      }
+
+      th {
+        color: var(--ink-3);
+        font-family: var(--sans);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      tr:last-child td {
+        border-bottom: 0;
+      }
+
+      td code {
+        white-space: nowrap;
+      }
+
+      th:first-child,
+      td:first-child {
+        width: 1%;
+        padding-right: 28px;
+        white-space: nowrap;
+      }
+
+      .note {
+        margin-top: 18px;
+        padding: 16px 18px;
+        border-left: 3px solid var(--accent);
+        border-radius: 8px;
+        background: var(--accent-soft);
+        color: var(--ink);
+        font-size: 15px;
+      }
+
+      footer {
+        border-top: 1px solid var(--line);
+        padding: 26px 0 40px;
+        color: var(--ink-3);
+        font-size: 14px;
+      }
+
+      footer a {
+        color: var(--accent);
+        text-decoration: none;
+      }
+
+      footer a:hover {
+        text-decoration: underline;
+      }
+
+      .foot {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 20px;
+        justify-content: space-between;
+      }
+
+      a:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 3px;
+        border-radius: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="shell">
+        <a class="brand" href="./">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 3.5 20.5 12 12 20.5 3.5 12Z" fill="#12674c" />
+            <path d="M12 3.5 20.5 12 12 12Z" fill="#3f9d78" />
+            <path d="M12 12 20.5 12 12 20.5Z" fill="#0c4c38" />
+          </svg>
+          SokeriPet
+        </a>
+      </div>
+    </header>
+
+    <main class="shell">
+      <span class="eyebrow"><span class="dot" aria-hidden="true"></span>Privacy policy</span>
+      <h1>It collects nothing, because there is nothing to collect.</h1>
+      <p class="lede">
+        SokeriPet is a browser game. It does not collect, transmit or sell any
+        data. This page describes exactly what the extension touches and where
+        it stays.
+      </p>
+      <p style="margin-top: 18px; font-size: 14px; color: var(--ink-3)">
+        Last updated: 1 December 2026 · applies to SokeriPet 1.x for Chrome
+      </p>
+
+      <section class="card">
+        <h2>Data we collect</h2>
+        <p>
+          <strong>None.</strong> There is no server, no account, no analytics, no
+          crash reporting, no advertising and no third-party service of any kind.
+          Nothing about you, your readings, your device or your play is sent
+          anywhere. The one exception is progress sync, below, and only if you
+          turn it on yourself.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>Where your readings live</h2>
+        <p>
+          Glucose readings arrive from a feed you connect yourself and are kept in
+          this browser's extension storage, <code>chrome.storage.local</code>, on
+          your device. They are read there to drive the game and are never
+          uploaded, duplicated to a remote store, or written back to your CGM
+          source. The same storage holds your game progress, your settings and the
+          last reading, and it stays until you reset the pet or remove the
+          extension.
+        </p>
+        <p>
+          Readings are not stored as a history: the extension keeps the latest
+          value and trend, plus aggregate counters such as minutes in range. There
+          is no export and no cloud backup.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>Progress sync (off by default)</h2>
+        <p>
+          If you turn on <em>Chrome sync</em> in the panel, the extension writes
+          only your progress — level, XP, floor, badges and the running totals —
+          into <code>chrome.storage.sync</code>. Chrome then syncs it through your
+          own account, so a second profile can pick up where you left off. It is
+          off until you ask for it, and turning it off stops the writes.
+        </p>
+        <p>
+          No glucose reading, streak, hourly history or timestamp is ever written
+          to the synced area: readings stay in <code>chrome.storage.local</code> on
+          the device that observed them.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>Permissions it asks for</h2>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Permission</th>
+              <th scope="col">Why</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>storage</code></td>
+              <td>
+                Saves the game state, settings and last reading on this device so
+                progress survives restarts and the background worker can pick up
+                where the panel left off.
+              </td>
+            </tr>
+            <tr>
+              <td><code>sidePanel</code></td>
+              <td>Shows the game in Chrome's side panel. No other surface is injected.</td>
+            </tr>
+            <tr>
+              <td><code>alarms</code></td>
+              <td>
+                Wakes the service worker every 30 seconds so in-range minutes keep
+                being credited while the panel is closed.
+              </td>
+            </tr>
+            <tr>
+              <td><code>notifications</code></td>
+              <td>
+                Only if you switch reminders on, in a version that offers them:
+                the reminder is composed on your device and shown by Chrome. No
+                reminder content is sent anywhere.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p style="margin-top: 14px">
+          There are no host permissions and no content scripts, so the extension
+          cannot read the pages you visit.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>Network requests</h2>
+        <p>
+          The extension makes <strong>no network requests</strong>. If you feed it
+          from Nightscout or another source, that connection is made by the tool
+          you set up (<code>docs/BRIDGE.md</code> in the repository), not by
+          SokeriPet, and only that tool talks to your server.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>Accounts, analytics, tracking</h2>
+        <ul>
+          <li>No accounts, sign-in or profile of any kind.</li>
+          <li>No analytics, telemetry, crash reports or usage counters.</li>
+          <li>No cookies, no fingerprinting, no advertising identifiers.</li>
+          <li>No selling, sharing or transferring of data to anyone.</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>Children and health data</h2>
+        <p>
+          Glucose readings are health-related, which is why they never leave the
+          device. The game is not directed at children, and it asks for no
+          personal details from anyone.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>Not a medical device</h2>
+        <p>
+          SokeriPet is a game, not a medical device and not a therapy aid. It does
+          not give advice about insulin, food or treatment, and it is not a
+          substitute for a CGM app, a clinician or medical advice. Do not make
+          treatment decisions from anything the game shows.
+        </p>
+        <p class="note">
+          If a reading goes missing the knight simply waits. Nothing in the game is
+          designed to alert you about your glucose.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>Changes to this policy</h2>
+        <p>
+          If a future version ever handles data differently, this page and the
+          store listing will say so before that version ships, and the change will
+          be visible in the repository history. The current policy will always
+          describe the version you have installed.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>Contact</h2>
+        <p>
+          Questions, corrections or a data concern: open an issue at
+          <a href="https://github.com/ErdalBirinci/SokeriPet/issues">github.com/ErdalBirinci/SokeriPet/issues</a>.
+          The source is public, so every claim on this page can be checked against
+          the code.
+        </p>
+      </section>
+    </main>
+
+    <footer>
+      <div class="shell foot">
+        <span>SokeriPet · MIT licensed · not a medical device</span>
+        <a href="./">← Back to SokeriPet</a>
+      </div>
+    </footer>
+  </body>
+</html>
